@@ -1,0 +1,1364 @@
+/* SHYRLEY 🌸 - tema Blissey (base: MAO Laraigo) */
+
+.shyrley-copilot-widget {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 345px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22), 0 3px 10px rgba(0, 0, 0, 0.1);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  color: #1f2937;
+  z-index: 9999999;
+  border: 1px solid #e5e7eb;
+  transition: width 0.18s ease, height 0.18s ease, border-radius 0.18s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+
+/* =========================================================
+   MODO ULTRA-COMPACTO: "UN CUADRITO" (46px x 46px)
+   ========================================================= */
+.shyrley-copilot-widget.sy-cube-mode {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 11px !important;
+  border: 2px solid #ffffff !important;
+  background: linear-gradient(135deg, #da291c 0%, #991b1b 100%) !important;
+  box-shadow: 0 6px 18px rgba(218, 41, 28, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  cursor: pointer;
+  padding: 0 !important;
+}
+
+.shyrley-copilot-widget.sy-cube-mode:hover {
+  transform: scale(1.06);
+  box-shadow: 0 8px 22px rgba(218, 41, 28, 0.6), 0 3px 8px rgba(0, 0, 0, 0.3) !important;
+}
+
+.shyrley-copilot-widget.sy-cube-mode .sy-header,
+.shyrley-copilot-widget.sy-cube-mode .sy-body {
+  display: none !important;
+}
+
+.sy-mini-cube {
+  display: none;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  color: #ffffff;
+}
+
+.shyrley-copilot-widget.sy-cube-mode .sy-mini-cube {
+  display: flex !important;
+}
+
+.sy-cube-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+}
+
+.sy-cube-dot.active {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
+.sy-cube-dot.paused {
+  background: #f59e0b;
+}
+
+.sy-cube-icon {
+  font-size: 17px;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.sy-cube-mode-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  padding: 0px 3px;
+  border-radius: 3px;
+  margin-top: 1px;
+  line-height: 1.15;
+}
+
+.sy-cube-mode-tag.beta {
+  background: #f59e0b;
+  color: #111827;
+}
+
+.sy-cube-mode-tag.fast {
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+
+/* =========================================================
+   SELECTOR DE 2 MODOS Y ETIQUETA BETA
+   ========================================================= */
+.sy-header-mode-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.4px;
+}
+
+.sy-header-mode-badge.beta {
+  background: #fbbf24;
+  color: #111827;
+}
+
+.sy-header-mode-badge.fast {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.sy-mode-selector {
+  display: flex;
+  gap: 5px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.sy-mode-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.sy-mode-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.sy-mode-btn.active {
+  background: #ffffff;
+  color: #da291c;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.sy-beta-tag {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.sy-greeting-only-info {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+/* Pastilla discreta cuando el módulo MAO está apagado en esa pestaña */
+.shyrley-disabled-pill {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(31, 41, 55, 0.85);
+  color: #f9fafb;
+  border: 1px solid #4b5563;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 9999999;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s;
+}
+
+.shyrley-disabled-pill:hover {
+  background: #da291c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.sy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  background: #da291c;
+  color: #ffffff;
+  font-weight: 600;
+  user-select: none;
+  cursor: move;
+}
+
+.sy-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.sy-badge {
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+}
+
+.sy-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sy-btn-disable-tab {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sy-btn-disable-tab:hover {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.sy-btn-icon {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.sy-btn-icon:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.sy-body {
+  padding: 12px;
+  max-height: 490px;
+  overflow-y: auto;
+  transition: max-height 0.25s ease-out, opacity 0.2s;
+}
+
+.sy-body.sy-collapsed {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Modal de Pregunta en Casuísticas o Duplicados */
+.sy-casuistica-modal {
+  background: #fffbeb;
+  border: 2px solid #f59e0b;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+}
+
+.sy-casuistica-text {
+  font-size: 12px;
+  color: #78350f;
+  font-weight: 600;
+  white-space: pre-line;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+
+.sy-casuistica-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sy-btn-confirm {
+  flex: 1;
+  background: #d97706;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sy-btn-confirm:hover {
+  background: #b45309;
+}
+
+.sy-btn-cancel {
+  flex: 1;
+  background: #e5e7eb;
+  color: #374151;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sy-btn-cancel:hover {
+  background: #d1d5db;
+}
+
+/* Cuadro de lectura de "Submotivo:" en tiempo real */
+.sy-detected-box {
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.sy-detected-box.waiting {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #64748b;
+}
+
+.sy-detected-box.found {
+  background: #ecfdf5;
+  border: 1px solid #34d399;
+  color: #065f46;
+}
+
+.sy-detected-box.attended {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e40af;
+}
+
+.sy-detected-box.unknown {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+}
+
+.sy-quick-send-btn {
+  width: 100%;
+  margin-top: 6px;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.sy-quick-send-btn:hover {
+  background: #047857;
+}
+
+.sy-ctx-note {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.sy-ctx-note.ok {
+  color: #047857;
+}
+
+.sy-ctx-note.warn {
+  color: #b45309;
+}
+
+.sy-ctx-note.info {
+  color: #475569;
+}
+
+/* Panel de Auto-Escáner de Bandeja */
+.sy-scanner-panel {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.sy-btn-scanner {
+  width: 100%;
+  background: #16a34a;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+  text-align: center;
+}
+
+.sy-btn-scanner:hover {
+  background: #15803d;
+}
+
+.sy-btn-scanner.active {
+  background: #dc2626;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+  animation: pulseButton 1.5s infinite;
+}
+
+@keyframes pulseButton {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+.sy-scanner-status {
+  font-size: 11px;
+  color: #166534;
+  margin-top: 6px;
+  line-height: 1.3;
+  text-align: center;
+  font-weight: 500;
+}
+
+.sy-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.sy-submotivos-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sy-submotivo-btn {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #da291c;
+  border-radius: 6px;
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: #1f2937;
+  transition: all 0.15s ease;
+}
+
+.sy-submotivo-btn:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+  transform: translateX(2px);
+}
+
+.sy-submotivo-btn.highlighted {
+  border: 2px solid #10b981 !important;
+  border-left: 6px solid #10b981 !important;
+  background: #ecfdf5 !important;
+}
+
+.sy-btn-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #111827;
+}
+
+.sy-btn-preview {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Toast flotante */
+#sy-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  z-index: 10000000;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: all 0.25s ease;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+#sy-toast.sy-toast-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sy-toast-info {
+  background: #2563eb;
+}
+
+.sy-toast-success {
+  background: #10b981;
+}
+
+.sy-toast-warning {
+  background: #f59e0b;
+}
+
+
+/* =========================================================
+   🌸 SHYRLEY — TEMA BLISSEY
+   (sobrescribe los colores de arriba; la lógica no cambia)
+   ========================================================= */
+.shyrley-copilot-widget {
+  --sh-rose: #f48fb1;
+  --sh-rose-deep: #e0709a;
+  --sh-rose-soft: #ffe9f0;
+  --sh-cream: #fff6f0;
+  --sh-ink: #7b3350;
+  --sh-mint: #5fcfa5;
+  width: 300px;
+  background: var(--sh-cream);
+  color: var(--sh-ink);
+  border: 2px solid #ffd3e0;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(224, 112, 154, 0.35), 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
+}
+
+/* Encabezado con el fondo de Blissey */
+.sy-header {
+  background:
+    linear-gradient(rgba(255, 170, 195, 0.78), rgba(240, 120, 165, 0.86)),
+    var(--sh-fondo) center 38% / cover no-repeat;
+  color: #ffffff;
+  padding: 7px 10px;
+  text-shadow: 0 1px 2px rgba(123, 51, 80, 0.45);
+}
+.sy-title { gap: 7px; font-size: 14px; font-weight: 800; letter-spacing: 0.6px; }
+.sy-title-img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(123, 51, 80, 0.35)); }
+.sy-title-text { line-height: 1; }
+.sy-header-mode-badge { font-size: 9px; text-shadow: none; }
+.sy-header-mode-badge.beta { background: #fff3b0; color: #7b3350; }
+.sy-header-mode-badge.fast { background: rgba(255, 255, 255, 0.85); color: var(--sh-rose-deep); }
+.sy-btn-disable-tab {
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 12px;
+  text-shadow: none;
+}
+.sy-btn-disable-tab:hover { background: rgba(255, 255, 255, 0.5); }
+.sy-btn-icon:hover { background: rgba(255, 255, 255, 0.3); }
+
+/* Cuerpo */
+.sy-body {
+  padding: 10px;
+  background:
+    linear-gradient(rgba(255, 246, 240, 0.93), rgba(255, 236, 244, 0.95)),
+    var(--sh-fondo) center / cover no-repeat;
+}
+
+/* Selector de modo */
+.sy-mode-selector { background: var(--sh-rose-soft); border: 1px solid #ffc7d8; border-radius: 12px; }
+.sy-mode-btn { color: var(--sh-ink); border-radius: 9px; font-size: 12px; }
+.sy-mode-btn:hover { color: var(--sh-ink); background: rgba(255, 255, 255, 0.7); }
+.sy-mode-btn.active { background: #ffffff; color: var(--sh-rose-deep); box-shadow: 0 1px 5px rgba(224, 112, 154, 0.3); }
+
+/* Vigilancia */
+.sy-scanner-panel { background: #ffffffcc; border: 1px solid #ffc7d8; border-radius: 12px; padding: 8px; }
+.sy-btn-scanner { background: var(--sh-mint); border-radius: 10px; box-shadow: 0 2px 6px rgba(95, 207, 165, 0.4); }
+.sy-btn-scanner:hover { background: #46bd92; }
+.sy-btn-scanner.active { background: var(--sh-rose-deep); box-shadow: 0 2px 6px rgba(224, 112, 154, 0.45); }
+.sy-scanner-status { color: var(--sh-ink); font-size: 11.5px; font-weight: 700; }
+
+/* Detector y respuestas */
+.sy-section-title { color: var(--sh-rose-deep); font-size: 11px; letter-spacing: 0.4px; text-transform: none; }
+.sy-detected-box { border-radius: 12px; font-size: 12px; }
+.sy-detected-box.waiting { background: #ffffffaa; border: 1px dashed #ffb3cb; color: #b0687f; }
+.sy-detected-box.found { background: #e9fbf3; border: 1px solid #8fe0be; color: #1f6f52; }
+.sy-detected-box.attended { background: #fff0f6; border: 1px solid #ffb3cb; color: var(--sh-ink); }
+.sy-detected-box.unknown { background: #fff8e1; border: 1px solid #ffe08a; color: #8a5a00; }
+.sy-quick-send-btn { background: var(--sh-rose-deep); border-radius: 10px; }
+.sy-quick-send-btn:hover { background: #c95a85; }
+.sy-ctx-note.ok { color: #1f6f52; }
+.sy-ctx-note.info { color: #9a5a73; }
+.sy-submotivo-btn {
+  background: #ffffff;
+  border: 1px solid #ffd3e0;
+  border-left: 5px solid var(--sh-rose);
+  border-radius: 10px;
+  color: var(--sh-ink);
+  padding: 6px 10px;
+}
+.sy-submotivo-btn:hover { background: var(--sh-rose-soft); border-color: var(--sh-rose); }
+.sy-btn-top { color: var(--sh-ink); }
+.sy-submotivo-btn.highlighted { border: 2px solid var(--sh-mint) !important; border-left: 6px solid var(--sh-mint) !important; background: #e9fbf3 !important; }
+
+/* Confirmaciones */
+.sy-casuistica-modal { background: #fff8e1; border: 2px solid #ffd666; border-radius: 12px; }
+.sy-btn-confirm { background: var(--sh-mint); border-radius: 8px; }
+.sy-btn-cancel { border-radius: 8px; }
+
+/* Cuadrito minimizado con Blissey */
+.shyrley-copilot-widget.sy-cube-mode {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 16px !important;
+  border: 2px solid #ffffff !important;
+  background: linear-gradient(135deg, #ffc2d6 0%, #f48fb1 100%) !important;
+  box-shadow: 0 6px 16px rgba(224, 112, 154, 0.5), 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+}
+.shyrley-copilot-widget.sy-cube-mode:hover { box-shadow: 0 8px 20px rgba(224, 112, 154, 0.7) !important; }
+.sy-cube-icon { width: 34px; height: 34px; object-fit: contain; margin-top: 0; font-size: 0; }
+.sy-cube-mode-tag { position: absolute; bottom: 1px; font-size: 8px; margin-top: 0; }
+.sy-cube-mode-tag.beta { background: #fff3b0; color: #7b3350; }
+.sy-cube-mode-tag.fast { background: rgba(255, 255, 255, 0.85); color: var(--sh-rose-deep); }
+.sy-cube-dot { top: 3px; right: 3px; }
+
+/* Pastilla "No activo" */
+.shyrley-disabled-pill {
+  background: #ffffffee;
+  color: #7b3350;
+  border: 2px solid #ffc7d8;
+  border-radius: 22px;
+  padding: 3px 12px 3px 6px;
+  font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(224, 112, 154, 0.35);
+}
+.shyrley-disabled-pill:hover { background: #ffe9f0; border-color: #f48fb1; color: #7b3350; }
+.sy-pill-img { width: 22px; height: 22px; object-fit: contain; filter: grayscale(0.6); opacity: 0.85; }
+
+/* Avisos */
+.sy-toast-info { background: #f48fb1; }
+.sy-toast-success { background: #5fcfa5; }
+.sy-toast-warning { background: #f5b942; }
+
+/* Chibi con halo blanco para que resalte sobre el encabezado rosa */
+.sy-title-img { background: rgba(255, 255, 255, 0.7); border-radius: 50%; padding: 2px; }
+
+/* Cuadrito: solo Blissey, un poco más grande */
+.sy-cube-icon { width: 40px; height: 40px; }
+
+
+/* =========================================================
+   🌸 SHYRLEY — FORMULARIO DE CIERRE POR CHAT
+   ========================================================= */
+.sy-body { max-height: 82vh; overflow-y: auto; }
+.sy-body::-webkit-scrollbar { width: 6px; }
+.sy-body::-webkit-scrollbar-thumb { background: #ffc7d8; border-radius: 6px; }
+
+.shy-card {
+  background: #ffffffd9;
+  border: 1px solid #ffc7d8;
+  border-radius: 12px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.shy-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.shy-title { font-size: 12px; font-weight: 800; color: var(--sh-rose-deep); }
+.shy-ticket { font-size: 11px; font-weight: 800; color: var(--sh-ink); background: var(--sh-rose-soft); padding: 1px 8px; border-radius: 10px; }
+.shy-label { font-size: 10px; font-weight: 800; color: #b0687f; margin: 4px 0 2px; letter-spacing: 0.3px; }
+.shy-group { display: flex; gap: 6px; }
+
+.shy-opt {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 2px solid #ffd3e0;
+  background: #fff6f9;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.shy-opt:hover { background: var(--sh-rose-soft); border-color: var(--sh-rose); }
+.shy-opt.selected {
+  background: var(--sh-rose-deep);
+  border-color: #c95a85;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(224, 112, 154, 0.4);
+}
+
+.shy-obs {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 2px solid #ffd3e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.35;
+  resize: vertical;
+  min-height: 58px;
+  max-height: 160px;
+}
+.shy-obs:focus { outline: none; border-color: var(--sh-rose-deep); }
+.shy-obs::placeholder { color: #d9a3b6; }
+
+.shy-status {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--sh-rose-soft);
+  color: var(--sh-ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+}
+.shy-status[data-state="waiting"] { background: #fff3b0; }
+.shy-status[data-state="closed"] { background: #e9fbf3; color: #1f6f52; }
+.shy-status[data-state="replied"] { background: #e8f0ff; color: #3a4f8a; }
+.shy-status[data-state="expired"], .shy-status[data-state="error"] { background: #ffe1e1; color: #a1334a; }
+
+.shy-actions { display: flex; gap: 6px; margin-top: 6px; }
+.shy-btn {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.shy-btn-close { background: var(--sh-mint); color: #ffffff; }
+.shy-btn-close:hover:not(:disabled) { background: #46bd92; }
+.shy-btn-cancel { background: #ffe9f0; color: var(--sh-ink); border: 1px solid #ffc7d8; }
+.shy-btn-cancel:hover:not(:disabled) { background: #ffd3e0; }
+.shy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.shy-pending:empty { display: none; }
+.shy-pending { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.shy-pend-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #fff8e1;
+  border: 1px solid #ffe08a;
+  font-size: 10.5px;
+  color: var(--sh-ink);
+}
+.shy-pend-row[data-state="expired"], .shy-pend-row[data-state="error"] { background: #ffe1e1; border-color: #ffb3c0; }
+
+/* Confirmación de "Cerrar ya" dentro del panel */
+.shy-confirm {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: #fff0f6;
+  border: 2px solid var(--sh-rose);
+}
+.shy-confirm-text { flex: 1; font-size: 12px; font-weight: 800; color: var(--sh-ink); }
+.shy-btn-yes { flex: 0 0 auto; padding: 6px 12px; background: var(--sh-rose-deep); color: #ffffff; }
+.shy-btn-yes:hover { background: #c95a85; }
+.shy-btn-no { flex: 0 0 auto; padding: 6px 12px; background: #ffffff; color: var(--sh-ink); border: 1px solid #ffc7d8; }
+.shy-btn-no:hover { background: #ffe9f0; }
+
+/* =========================================================
+   🌸 SHYRLEY — NUEVA INTERFAZ (mismo tema Blissey)
+   Asesor, plantilla que se adapta, tuerca de plantillas,
+   "Consulta adicional" y confirmación Sí / No ancha.
+   ========================================================= */
+
+/* El panel crece con la plantilla; solo hace scroll si ya no cabe en la pantalla */
+.sy-body { max-height: calc(100vh - 90px); overflow-y: auto; }
+
+/* --- Asesor --- */
+.sy-asesor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: #ffffffd9;
+  border: 1px solid #ffc7d8;
+  border-radius: 12px;
+}
+.sy-asesor-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sh-rose-deep);
+  letter-spacing: 0.3px;
+}
+.sy-asesor-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 2px solid #ffd3e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sy-asesor-input:focus { outline: none; border-color: var(--sh-rose-deep); }
+.sy-asesor-input::placeholder { color: #d9a3b6; text-transform: none; font-weight: 600; }
+
+/* --- Plantilla: se adapta a su tamaño, sin scroll interno --- */
+.shy-obs {
+  max-height: none;
+  min-height: 48px;
+  resize: none;
+  overflow: hidden;
+}
+
+/* --- Tuerca de plantillas --- */
+.shy-head-right { display: flex; align-items: center; gap: 6px; }
+.sy-gear {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  background: #fff6f9;
+  border: 2px solid #ffd3e0;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+.sy-gear:hover { background: var(--sh-rose-soft); border-color: var(--sh-rose); }
+.sy-gear.on { background: var(--sh-rose-deep); border-color: #c95a85; transform: rotate(60deg); }
+
+.tpl-settings {
+  margin: 4px 0 8px;
+  padding: 8px;
+  background: var(--sh-rose-soft);
+  border: 2px dashed var(--sh-rose);
+  border-radius: 12px;
+}
+.tpl-select {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 2px solid #ffd3e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.tpl-select:focus { outline: none; border-color: var(--sh-rose-deep); }
+.tpl-set-text { font-family: Consolas, "Courier New", monospace; }
+.tpl-set-hint { margin-top: 6px; font-size: 10.5px; font-weight: 700; color: #b0687f; }
+.tpl-set-hint b { color: var(--sh-rose-deep); }
+.tpl-set-chips { display: flex; gap: 6px; margin-top: 6px; }
+.tpl-set-chips .tpl-ins { padding: 4px; font-size: 11px; }
+.tpl-set-actions { display: flex; gap: 6px; margin-top: 8px; }
+.tpl-btn-save { background: var(--sh-mint); color: #ffffff; }
+.tpl-btn-save:hover { background: #46bd92; }
+
+/* --- Consulta adicional · 3 min --- */
+.shy-btn-ask {
+  display: block;
+  width: 100%;
+  flex: none;
+  margin-top: 6px;
+  padding: 7px 6px;
+  background: #fff0f6;
+  color: var(--sh-ink);
+  border: 2px solid var(--sh-rose);
+}
+.shy-btn-ask:hover:not(:disabled) { background: var(--sh-rose-soft); border-color: var(--sh-rose-deep); }
+
+/* --- Confirmación de "Cerrar ya": Sí / No ocupan todo el ancho --- */
+.shy-confirm {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+.shy-confirm-text { flex: 1 0 100%; text-align: center; font-size: 12.5px; }
+.shy-btn-yes,
+.shy-btn-no {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+
+
+/* =========================================================
+   🌸 SHYRLEY — MODO MINIMIZADO EN FORMA DE FLOR
+   8 pétalos rosas + centro crema con Blissey + punto de estado
+   ========================================================= */
+.shyrley-copilot-widget.sy-cube-mode {
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 4px 8px rgba(224, 112, 154, 0.55));
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+.shyrley-copilot-widget.sy-cube-mode:hover {
+  transform: scale(1.08) rotate(8deg);
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 12px rgba(224, 112, 154, 0.75));
+}
+
+.sy-flower {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sy-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 31px;
+  margin: -31px 0 0 -12px;
+  transform-origin: 50% 100%;
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 28%, #ffe3ec 0%, #ffb3cd 55%, #f48fb1 100%);
+  border: 1.5px solid #ffffff;
+  box-sizing: border-box;
+}
+.sy-petal:nth-child(even) {
+  background: radial-gradient(ellipse at 50% 28%, #fff0f5 0%, #ffc7da 55%, #f7a0bf 100%);
+}
+.sy-petal:nth-child(1) { transform: rotate(0deg); }
+.sy-petal:nth-child(2) { transform: rotate(45deg); }
+.sy-petal:nth-child(3) { transform: rotate(90deg); }
+.sy-petal:nth-child(4) { transform: rotate(135deg); }
+.sy-petal:nth-child(5) { transform: rotate(180deg); }
+.sy-petal:nth-child(6) { transform: rotate(225deg); }
+.sy-petal:nth-child(7) { transform: rotate(270deg); }
+.sy-petal:nth-child(8) { transform: rotate(315deg); }
+
+/* Centro de la flor: Blissey sobre disco crema */
+.sy-cube-icon {
+  position: relative;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  box-sizing: border-box;
+  object-fit: contain;
+  background: var(--sh-cream, #fff6f0);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #ffd3e0;
+}
+.sy-cube-dot {
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+/* La flor gira despacito mientras vigila (Auto-atender activo) */
+@keyframes sy-flower-spin { to { transform: rotate(360deg); } }
+.sy-mini-cube:has(.sy-cube-dot.active) .sy-flower {
+  animation: sy-flower-spin 24s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sy-mini-cube:has(.sy-cube-dot.active) .sy-flower { animation: none; }
+}
+
+/* ==========================================================================
+   Funciones nuevas (códigos de autorización, selector PEXT, SOT, enviar/copiar
+   plantilla). SOLO estilos de elementos nuevos, con la paleta propia de Shyrley.
+   No se modificó ninguna regla anterior.
+   ========================================================================== */
+
+/* --- Cod. asesor + botón Códigos (misma fila que "Asesor") --- */
+.sy-auth-advisor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: #ffffffd9;
+  border: 1px solid #ffc7d8;
+  border-radius: 12px;
+}
+.sy-auth-counter-toggle {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 2px solid #ffd3e0;
+  border-radius: 10px;
+  background: #fff6f9;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.sy-auth-counter-toggle:hover { background: var(--sh-rose-soft); border-color: var(--sh-rose); }
+
+/* --- Panel del contador diario --- */
+.sy-auth-counter-panel {
+  margin: 0 0 8px;
+  padding: 8px;
+  background: var(--sh-rose-soft);
+  border: 2px dashed var(--sh-rose);
+  border-radius: 12px;
+}
+.sy-auth-heading { font-size: 11.5px; font-weight: 800; color: var(--sh-rose-deep); margin-bottom: 2px; }
+.sy-auth-next { font-size: 11px; font-weight: 700; color: var(--sh-ink); margin-bottom: 4px; }
+.sy-auth-counter-controls { display: flex; align-items: center; gap: 6px; }
+.sy-auth-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 2px solid #ffd3e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--sh-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sy-auth-input:focus { outline: none; border-color: var(--sh-rose-deep); }
+.sy-auth-input::placeholder { color: #d9a3b6; text-transform: none; font-weight: 600; }
+.sy-auth-counter-controls .sy-auth-input { flex: 1 1 60px; }
+.sy-auth-counter-controls .shy-btn { flex: 0 0 auto; padding: 6px 10px; }
+.sy-auth-counter-reset { background: #fff6f9; color: var(--sh-ink); border: 1px solid #ffc7d8; }
+.sy-auth-counter-reset:hover:not(:disabled) { background: #ffd3e0; }
+.sy-auth-counter-reset-confirm {
+  margin-top: 8px;
+  padding: 8px;
+  background: #fff8e1;
+  border: 1px solid #ffe08a;
+  border-radius: 10px;
+}
+.sy-auth-counter-reset-title { font-size: 11.5px; font-weight: 800; color: var(--sh-ink); margin-bottom: 6px; text-align: center; }
+.sy-auth-counter-reset-actions { display: flex; gap: 6px; }
+.sy-auth-counter-reset-accept { background: var(--sh-rose-deep); color: #ffffff; }
+.sy-auth-counter-reset-accept:hover:not(:disabled) { background: #c95a85; }
+
+/* --- Selector de derivación PEXT --- */
+.tpl-pext {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  background: #fff0f6;
+  border: 2px solid var(--sh-rose);
+  border-radius: 10px;
+}
+.tpl-pext-tech {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--sh-rose-deep);
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.tpl-pext-tech:empty { display: none; }
+
+/* --- Código de autorización (Reenvío de señal) --- */
+.sy-auth-wrap { margin: 4px 0 6px; }
+.sy-auth-trigger {
+  display: block;
+  width: 100%;
+  flex: none;
+  padding: 7px 6px;
+  background: #fff0f6;
+  color: var(--sh-ink);
+  border: 2px solid var(--sh-rose);
+}
+.sy-auth-trigger:hover:not(:disabled) { background: var(--sh-rose-soft); border-color: var(--sh-rose-deep); }
+.sy-auth-status:empty { display: none; }
+.sy-auth-status { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #b0687f; text-align: center; }
+.sy-auth-modal,
+.sy-auth-void-dialog {
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--sh-rose-soft);
+  border: 2px dashed var(--sh-rose);
+  border-radius: 12px;
+}
+.sy-auth-modal .tpl-select { margin-bottom: 2px; }
+.sy-auth-actions { display: flex; gap: 6px; margin-top: 8px; }
+.sy-auth-note { margin-top: 6px; font-size: 10.5px; font-weight: 700; color: #b0687f; text-align: center; }
+.sy-auth-void {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 6px;
+  background: transparent;
+  border: 0;
+  color: #a1334a;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sy-auth-void:hover:not(:disabled) { color: #7a1f33; }
+.sy-auth-void:disabled { opacity: 0.45; cursor: not-allowed; }
+.sy-auth-void-title { font-size: 11.5px; font-weight: 800; color: var(--sh-rose-deep); margin-bottom: 2px; }
+.sy-auth-void-message { font-size: 11px; font-weight: 700; color: var(--sh-ink); }
+.sy-auth-void-accept { background: #ffe1e1; color: #a1334a; border: 1px solid #ffb3c0; }
+.sy-auth-void-accept:hover:not(:disabled) { background: #ffc9d1; }
+
+/* --- Enviar / Copiar plantilla --- */
+.shy-tpl-actions { display: flex; gap: 6px; margin-top: 6px; }
+.shy-btn-send { background: var(--sh-mint); color: #ffffff; }
+.shy-btn-send:hover:not(:disabled) { background: #46bd92; }
+.shy-btn-copy { background: #fff0f6; color: var(--sh-ink); border: 2px solid var(--sh-rose); }
+.shy-btn-copy:hover:not(:disabled) { background: var(--sh-rose-soft); border-color: var(--sh-rose-deep); }
+
+/* --- Ticket y SOT copiables con un clic --- */
+.shy-copy { cursor: pointer; user-select: none; }
+.shy-copy:hover { background: #ffd3e0; }
+.shy-sot { margin-left: 2px; }
+
+/* Panel de vigilancia resumido: estado visible en el botón Pausar/Auto-atender. */
+.shyrley-copilot-widget #sy-scanner-status { display: none !important; }
+
+
+/* Ajuste compacto de los identificadores del cierre:
+   mantener "SOT 92922520" siempre en una sola línea. */
+.shyrley-copilot-widget .shy-head {
+  gap: 4px;
+  min-width: 0;
+}
+.shyrley-copilot-widget .shy-title {
+  flex: 0 0 auto;
+}
+.shyrley-copilot-widget .shy-head-right {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 4px;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.shyrley-copilot-widget .shy-head-right .shy-ticket {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1.25;
+  padding: 3px 6px;
+}
+.shyrley-copilot-widget .shy-head-right .shy-sot {
+  margin-left: 0;
+}
+.shyrley-copilot-widget .shy-head-right .sy-gear {
+  flex: 0 0 24px;
+}
+
+
+/* Plantillas largas: panel anclado abajo, crecimiento hacia arriba.
+   Si no cabe, solo el contenido interior se desplaza. */
+.shyrley-copilot-widget:not(.sy-cube-mode) {
+  max-height: calc(100vh - var(--sh-bottom-offset, 20px) - 8px);
+  max-height: calc(100dvh - var(--sh-bottom-offset, 20px) - 8px);
+  display: flex;
+  flex-direction: column;
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) .sy-header {
+  flex-shrink: 0;
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) .sy-body {
+  min-height: 0;
+  max-height: none;
+  flex: 0 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+
+/* =============================================================
+   ANCLAJE INFERIOR REAL — SHYRLEY
+   El borde inferior permanece inmóvil donde el usuario deja el panel.
+   El editor de plantilla aumenta la altura TOTAL hacia arriba.
+   Si no cabe en pantalla, se desplaza únicamente el contenido interior.
+   ============================================================= */
+.shyrley-copilot-widget:not(.sy-cube-mode) {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  top: auto;
+  height: auto;
+  box-sizing: border-box;
+  max-height: calc(100dvh - var(--sh-bottom-offset, 20px) - 8px);
+  overflow: hidden;
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) > .sy-header {
+  flex: 0 0 auto;
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) > .sy-body {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) .shy-obs {
+  resize: none;
+  max-height: none;
+  overflow: hidden;
+}
+
+/* Alternar plantilla SOT Mantenimiento sin salir del editor de Cierre */
+.sy-auth-mantto-restore { display: block; margin: 6px 0 0; width: 100%; color: #e7f7ff; background: rgba(54,99,126,.22); border: 1px solid rgba(103,183,207,.55); border-radius: 9px; font-weight: 700; padding: 8px; cursor:pointer; }
+.sy-auth-mantto-restore:hover { background: rgba(54,99,126,.32); }
+
+/* SHYRLEY 4.1 — funcionalidad nueva, conservando la paleta y la disposición original */
+.shyrley-copilot-widget:not(.sy-cube-mode) {
+  max-width: calc(100vw - 8px);
+  max-height: calc(100dvh - 8px);
+}
+.shyrley-copilot-widget:not(.sy-cube-mode) > .sy-body {
+  min-height: 0;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.shy-toa-status {display:flex; align-items:center;gap:6px;margin:4px 0 6px;padding:5px 7px;border:1px solid #ffd3e0;border-radius:10px;background:#fff6f9;color:var(--sh-ink);font-size:10.5px;}
+.shy-toa-status .sy-toa-dot {width:9px;height:9px;min-width:9px;border-radius:50%;background:#a8a8a8;}
+.shy-toa-status .sy-toa-lines {display:flex;flex-direction:column;flex:1;min-width:0;}
+.shy-toa-status .sy-toa-message {font-weight:800;}
+.shy-toa-status .sy-toa-worktype {white-space:pre-line;overflow-wrap:anywhere;font-size:9px;opacity:.85;}
+.shy-toa-refresh {cursor:pointer;flex:0 0 24px;height:24px;border-radius:8px;border:1px solid #ffc7d8;background:white;color:var(--sh-rose-deep);font-weight:bold;}
+.sy-rejection-wrap {margin:5px 0;padding:6px;border:1px solid #ffd3e0;border-radius:10px;background:#fff6f9;color:var(--sh-ink);}
+.sy-rejection-wrap > label {display:block;margin-bottom:4px;color:#b0687f;font-size:10px;font-weight:800;}
+.sy-rejection-row {display:flex;gap:5px;margin-top:5px;align-items:center;}
+.sy-rejection-row > select, .sy-rejection-row > input {min-width:0;flex:1;box-sizing:border-box;height:29px;border:1px solid #ffd3e0;border-radius:8px;padding:2px 6px;background:#fff;color:var(--sh-ink);font:inherit;font-size:10.5px;}
+.sy-rejection-delete {height:28px;min-width:28px;border:1px solid #ffd3e0;border-radius:8px;background:white;color:#ba426f;font-size:17px;cursor:pointer;}
+.sy-rejection-row > .shy-btn {height:28px;padding:3px 7px;white-space:nowrap;}
+
+/* SHYRLEY V20 · Únicamente tarjeta TOA: estados y recarga a la derecha */
+#sy-toa-status.shy-toa-status {
+  display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box;
+  padding:8px 9px; margin:5px 0 7px; border-radius:9px;
+  border:1px solid #e8c1cf; background:#fff6f9;
+}
+#sy-toa-status.shy-toa-status[style*="display: none"] { display:none !important; }
+#sy-toa-status .sy-toa-dot { width:10px; height:10px; min-width:10px; border-radius:3px; }
+#sy-toa-status .sy-toa-lines { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:2px; }
+#sy-toa-status .sy-toa-message { font-weight:800; line-height:1.3; }
+#sy-toa-status .sy-toa-worktype { line-height:1.3; white-space:pre-line; overflow-wrap:anywhere; }
+#sy-toa-status #sy-toa-refresh {
+  display:inline-flex; flex:0 0 26px; width:26px; height:26px; min-width:26px;
+  align-items:center; justify-content:center; margin-left:auto; align-self:center;
+  padding:0; border-radius:7px;
+}
+#sy-toa-status[data-toa-state="started"] { background:#e8f8ee; border-color:#69c995; color:#24613e; }
+#sy-toa-status[data-toa-state="pending"] { background:#fff8df; border-color:#e5c56e; color:#785b17; }
+#sy-toa-status[data-toa-state="suspended"] { background:#fff1e4; border-color:#e6b27d; color:#8a541c; }
+#sy-toa-status[data-toa-state="completed"] { background:#e8f3ff; border-color:#8ebce8; color:#285d8c; }
+#sy-toa-status[data-toa-state="notdone"],
+#sy-toa-status[data-toa-state="not_found"],
+#sy-toa-status[data-toa-state="auth"] { background:#ffedf0; border-color:#e5a4b2; color:#8f4355; }
+#sy-toa-status[data-toa-state="cancelled"] { background:#edf0f5; border-color:#aeb8c9; color:#4e5d70; }
+#sy-toa-status[data-toa-state="loading"],
+#sy-toa-status[data-toa-state="idle"] { background:#f2f5fb; border-color:#c5d0de; color:#52627b; }
+#sy-toa-status[data-toa-state] .sy-toa-message,
+#sy-toa-status[data-toa-state] .sy-toa-worktype { color:inherit; }
+
+#sy-auth-modal .sy-auth-equipment-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:6px 0;border-bottom:1px solid #38516a}
+#sy-auth-modal .sy-auth-equipment-row input,#sy-auth-modal .sy-auth-equipment-row select {grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
+#sy-auth-modal .sy-auth-equipment-row > button {grid-column:1/-1}
+#sy-auth-modal .sy-auth-equipment-row button,#sy-auth-modal .sy-auth-equipment-add {background:#20384c;color:white;border:1px solid #52718b;border-radius:6px;cursor:pointer}
+#sy-auth-modal .sy-auth-equipment-add {margin:5px 0;padding:4px 8px}
+#sy-auth-modal .sy-auth-equipment-row [hidden]{display:none!important}
+
+#sy-mac-panel {
+  position: fixed; inset: auto; margin: 0; padding: 0;
+  box-sizing: border-box; width: min(300px, 100vw); max-height: 100vh;
+  overflow: auto; border: 2px solid #ffd3e0; border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(224,112,154,.35), 0 2px 8px rgba(0,0,0,.12);
+  background: var(--sh-cream); color: var(--sh-ink); font: inherit; color-scheme: light;
+}
+#sy-mac-panel:not(:popover-open) { display: none; }
+#sy-mac-panel header { cursor: grab; touch-action: none; user-select: none; }
+#sy-mac-panel header:active { cursor: grabbing; }
+#sy-mac-panel .sy-mac-body { display: grid; gap: 7px; }
+#sy-mac-panel .sy-asesor-row { margin: 0; }
+#sy-mac-panel input { width: 100%; }
+#sy-mac-panel .sy-mac-row { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; gap: 4px; }
+#sy-mac-panel .sy-mac-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#sy-mac-panel .sy-mac-row button { padding: 4px; }
+#sy-mac-panel [role="status"]:empty { display: none; }

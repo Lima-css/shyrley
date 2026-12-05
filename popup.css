@@ -1,0 +1,225 @@
+/* SHYRLEY 🌸 — Popup (tema Blissey) */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --rose: #f48fb1;
+  --rose-deep: #e0709a;
+  --rose-soft: #ffe9f0;
+  --cream: #fff6f0;
+  --ink: #7b3350;
+  --mint: #5fcfa5;
+}
+
+body {
+  width: 260px;
+  font-family: "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
+  background:
+    linear-gradient(rgba(255, 246, 240, 0.9), rgba(255, 236, 244, 0.93)),
+    url("assets/fondo.jpg") center / cover no-repeat;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.header {
+  background:
+    linear-gradient(rgba(255, 170, 195, 0.78), rgba(240, 120, 165, 0.86)),
+    url("assets/fondo.jpg") center 38% / cover no-repeat;
+  color: #ffffff;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-shadow: 0 1px 2px rgba(123, 51, 80, 0.45);
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(123, 51, 80, 0.35));
+}
+
+.header h3 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.version {
+  font-size: 10px;
+  opacity: 0.9;
+}
+
+.container {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 2px solid #ffd3e0;
+  border-radius: 16px;
+  padding: 12px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(224, 112, 154, 0.18);
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+}
+
+.status-banner.active {
+  background-color: #e9fbf3;
+  color: #1f6f52;
+  border: 2px solid var(--mint);
+}
+
+.status-banner.inactive {
+  background-color: #fff0f6;
+  color: #b0687f;
+  border: 2px solid #ffb3cb;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-banner.active .status-dot {
+  background-color: var(--mint);
+  box-shadow: 0 0 0 3px rgba(95, 207, 165, 0.3);
+}
+
+.status-banner.inactive .status-dot {
+  background-color: #ffb3cb;
+  box-shadow: 0 0 0 3px rgba(255, 179, 203, 0.4);
+}
+
+.toggle-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-state {
+  flex: 1;
+  padding: 8px 8px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 2px solid #ffd3e0;
+  background: #fff6f9;
+  color: var(--ink);
+  transition: all 0.15s ease;
+}
+
+.btn-state:hover {
+  background: var(--rose-soft);
+}
+
+.btn-active-state.selected {
+  background: var(--mint);
+  color: #ffffff;
+  border-color: #46bd92;
+  box-shadow: 0 2px 6px rgba(95, 207, 165, 0.4);
+}
+
+.btn-inactive-state.selected {
+  background: var(--rose-deep);
+  color: #ffffff;
+  border-color: #c95a85;
+  box-shadow: 0 2px 6px rgba(224, 112, 154, 0.4);
+}
+
+.hint-text {
+  font-size: 11px;
+  color: #b0687f;
+  margin-top: 8px;
+}
+
+.hint-text:empty {
+  display: none;
+}
+
+.mode-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-option-btn {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  background: #fff6f9;
+  border: 2px solid #ffd3e0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-option-btn:hover {
+  background: var(--rose-soft);
+  border-color: var(--rose);
+}
+
+.mode-option-btn.selected {
+  background: #ffffff;
+  border-color: var(--rose-deep);
+  box-shadow: 0 2px 8px rgba(224, 112, 154, 0.3);
+}
+
+.mode-option-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-option-btn.selected .mode-option-title {
+  color: var(--rose-deep);
+}
+
+.beta-pill {
+  background: #fff3b0;
+  color: var(--ink);
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 8px;
+  letter-spacing: 0.4px;
+}
+
+.logo-img {
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  padding: 3px;
+}

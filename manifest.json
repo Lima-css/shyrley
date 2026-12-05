@@ -1,0 +1,84 @@
+{
+  "manifest_version": 3,
+  "name": "🌸 SHYRLEY 💖",
+  "version": "4.2.1",
+  "description": "SHYRLEY V24 aislado de Autoreply: interfaz propia y protección contra respuestas automáticas simultáneas.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "*://*.laraigo.com/*",
+    "<all_urls>",
+    "https://amx-peru.fs.ocs.oraclecloud.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SHYRLEY 🌸 — Activo / No activo"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.laraigo.com/*"
+      ],
+      "js": [
+        "page-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.laraigo.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://amx-peru.fs.ocs.oraclecloud.com/*"
+      ],
+      "js": [
+        "toa-capture.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://amx-peru.fs.ocs.oraclecloud.com/*"
+      ],
+      "js": [
+        "toa-listener.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "data/catalogo_equipos_referencia.json"
+      ],
+      "matches": [
+        "*://*.laraigo.com/*"
+      ]
+    }
+  ]
+}
