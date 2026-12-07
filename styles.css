@@ -1325,18 +1325,18 @@
   align-items:center; justify-content:center; margin-left:auto; align-self:center;
   padding:0; border-radius:7px;
 }
-#sy-toa-status[data-toa-state="started"] { background:#e8f8ee; border-color:#69c995; color:#24613e; }
-#sy-toa-status[data-toa-state="pending"] { background:#fff8df; border-color:#e5c56e; color:#785b17; }
-#sy-toa-status[data-toa-state="suspended"] { background:#fff1e4; border-color:#e6b27d; color:#8a541c; }
-#sy-toa-status[data-toa-state="completed"] { background:#e8f3ff; border-color:#8ebce8; color:#285d8c; }
-#sy-toa-status[data-toa-state="notdone"],
-#sy-toa-status[data-toa-state="not_found"],
-#sy-toa-status[data-toa-state="auth"] { background:#ffedf0; border-color:#e5a4b2; color:#8f4355; }
-#sy-toa-status[data-toa-state="cancelled"] { background:#edf0f5; border-color:#aeb8c9; color:#4e5d70; }
-#sy-toa-status[data-toa-state="loading"],
-#sy-toa-status[data-toa-state="idle"] { background:#f2f5fb; border-color:#c5d0de; color:#52627b; }
-#sy-toa-status[data-toa-state] .sy-toa-message,
-#sy-toa-status[data-toa-state] .sy-toa-worktype { color:inherit; }
+#sy-toa-status.shy-toa-status[data-toa-state="started"] { background:#e8f8ee; border-color:#69c995; color:#24613e; }
+#sy-toa-status.shy-toa-status[data-toa-state="pending"] { background:#fff8df; border-color:#e5c56e; color:#785b17; }
+#sy-toa-status.shy-toa-status[data-toa-state="suspended"] { background:#fff1e4; border-color:#e6b27d; color:#8a541c; }
+#sy-toa-status.shy-toa-status[data-toa-state="completed"] { background:#e8f3ff; border-color:#8ebce8; color:#285d8c; }
+#sy-toa-status.shy-toa-status[data-toa-state="notdone"],
+#sy-toa-status.shy-toa-status[data-toa-state="not_found"],
+#sy-toa-status.shy-toa-status[data-toa-state="auth"] { background:#ffedf0; border-color:#e5a4b2; color:#8f4355; }
+#sy-toa-status.shy-toa-status[data-toa-state="cancelled"] { background:#edf0f5; border-color:#aeb8c9; color:#4e5d70; }
+#sy-toa-status.shy-toa-status[data-toa-state="loading"],
+#sy-toa-status.shy-toa-status[data-toa-state="idle"] { background:#f2f5fb; border-color:#c5d0de; color:#52627b; }
+#sy-toa-status.shy-toa-status[data-toa-state] .sy-toa-message,
+#sy-toa-status.shy-toa-status[data-toa-state] .sy-toa-worktype { color:inherit; }
 
 #sy-auth-modal .sy-auth-equipment-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:6px 0;border-bottom:1px solid #38516a}
 #sy-auth-modal .sy-auth-equipment-row input,#sy-auth-modal .sy-auth-equipment-row select {grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}

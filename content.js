@@ -3676,7 +3676,7 @@
   function lcToaRender(sot) {
     const box=document.getElementById('sy-toa-status');
     if (!box) return;
-    box.style.display=sot?'block':'none';
+    box.style.display=sot?'flex':'none';
     if (!sot) return;
     const value=lcToa.sot===sot?lcToa.result:null;
     const mark=box.querySelector('.sy-toa-dot');
@@ -3684,21 +3684,23 @@
     const desc=box.querySelector('.sy-toa-worktype');
     const statuses={started:'INICIADA',pending:'PENDIENTE',suspended:'SUSPENDIDA',completed:'COMPLETADA',notdone:'NO REALIZADA',cancelled:'CANCELADA'};
     const colors={started:'#25a75a',pending:'#e6b44b',suspended:'#ea9d42',completed:'#459de4',notdone:'#c46d6d',cancelled:'#8792a6'};
-    box.dataset.state = !lcToa.busy && value?.status === 'found' ? value.activityStatus : '';
-    if (lcToa.busy && lcToa.sot===sot) {
+    const loading = lcToa.busy && lcToa.sot === sot;
+    const activityStatus = String(value?.activityStatus || '').trim().toLowerCase();
+    box.dataset.toaState = loading ? 'loading' : value?.status === 'found' ? activityStatus : (value?.status || 'idle');
+    if (loading) {
       text.textContent='Consultando TOA…';desc.textContent='';mark.style.background='#71849e';return;
     }
     if (!value) {text.textContent='TOA: pendiente de consulta';desc.textContent='';mark.style.background='#71849e';return;}
     if (value.status==='found') {
-      text.textContent=value.kind==='fuera' ? 'Fuera de TOA' : `TOA · ${statuses[value.activityStatus]||value.activityStatus.toUpperCase()}`;
+      text.textContent=value.kind==='fuera' ? 'Fuera de TOA' : `TOA · ${statuses[activityStatus] || activityStatus.toUpperCase()}`;
       desc.textContent=value.workType || (value.kind==='fuera' ? 'Servicio no disponible' : 'Tipo de Orden no disponible');
-      mark.style.background=colors[value.activityStatus]||'#8792a6';
+      mark.style.background=colors[activityStatus]||'#8792a6';
       return;
     }
     mark.style.background='#8792a6';desc.textContent='';
     if (value.status==='not_found') text.textContent='SOT no encontrada en TOA';
-    else if (value.status==='needs_calibration') text.textContent='Busca una SOT manualmente en la pestaña TOA (una vez).';
-    else if (value.status==='no_tab') text.textContent='Abre TOA con sesión iniciada en Edge';
+    else if (value.status==='needs_calibration') text.textContent='Busca una SOT una vez en la pestaña de TOA y pulsa ↻ aquí.';
+    else if (value.status==='no_tab') text.textContent='Abre TOA e inicia sesión en este navegador';
     else if (value.status==='reload_toa') text.textContent='Recarga la pestaña de TOA y vuelve a intentarlo';
     else if (value.status==='auth') text.textContent='TOA: revisa tu sesión y vuelve a buscar manualmente';
     else text.textContent='TOA: consulta no disponible';
