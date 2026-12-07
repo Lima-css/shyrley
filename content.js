@@ -4992,6 +4992,30 @@
       }
     });
 
+    const btnOneMoment = $('shy-one-moment');
+    if (btnOneMoment) btnOneMoment.addEventListener('click', async () => {
+      const f = current();
+      if (!f) { showToast('Abre un chat primero', 'warning'); return; }
+      if (f.state === 'closing' || f.state === 'closed' || btnOneMoment.disabled) return;
+      const ticketMeta = getActiveTicketMeta(f.ticketnum);
+      if (String(ticketMeta?.ticketnum) !== String(f.ticketnum)) {
+        showToast('No se pudo identificar el chat abierto', 'warning');
+        return;
+      }
+
+      btnOneMoment.disabled = true;
+      try {
+        const ok = await sendMessageViaApi('un momento', ticketMeta, null, true);
+        if (ok === null) {
+          showToast('No se confirmó el envío; revisa el chat antes de reintentar', 'warning');
+        } else {
+          showToast(ok ? 'Mensaje enviado' : 'No se pudo enviar el mensaje', ok ? 'info' : 'warning');
+        }
+      } finally {
+        btnOneMoment.disabled = false;
+      }
+    });
+
     const btnAsk = $('shy-ask');
     if (btnAsk) btnAsk.addEventListener('click', async () => {
       const f = current();
@@ -5218,6 +5242,7 @@
             <button class="shy-btn shy-btn-send" id="shy-send-tpl" title="Envía la plantilla al chat del técnico">📤 Enviar plantilla</button>
             <button class="shy-btn shy-btn-copy" id="shy-copy-tpl" title="Copia la plantilla al portapapeles">📋 Copiar plantilla</button>
           </div>
+          <button type="button" class="shy-btn shy-btn-ask" id="shy-one-moment" title="Envía un momento al chat del técnico">un momento</button>
           <button class="shy-btn shy-btn-ask" id="shy-ask" title="Envía: ¿Tiene alguna consulta adicional? De no responder en 3 min... y empieza el conteo">💬 Consulta adicional · 3 min</button>
           <div class="shy-status" id="shy-status"></div>
           <div class="shy-actions" id="shy-actions">
