@@ -399,6 +399,7 @@
               .trim();
             const msgUuid = String(p.uuid || '').trim();
             const now = Date.now();
+            const useUuidOnly = msgUuid && (p.lastmessage || p.interactiontext) === 'un momento';
             const textKey = `${cId}::${normTxt}`;
             const uuidKey = msgUuid ? `${cId}::uuid::${msgUuid}` : null;
 
@@ -419,7 +420,7 @@
                   const itTime = it.createdate ? new Date(it.createdate).getTime() : 0;
                   if (
                     (msgUuid && it.uuid && String(it.uuid) === msgUuid) ||
-                    (normTxt && itTxt === normTxt && (!itTime || Math.abs(now - itTime) < 30000))
+                    (!useUuidOnly && normTxt && itTxt === normTxt && (!itTime || Math.abs(now - itTime) < 30000))
                   ) {
                     alreadyInStoreList = true;
                     break;
@@ -430,7 +431,7 @@
             }
 
             const seenByText =
-              normTxt &&
+              !useUuidOnly && normTxt &&
               recentDispatchedAgentMsgs.has(textKey) &&
               now - recentDispatchedAgentMsgs.get(textKey) < 25000;
             const seenByUuid =
@@ -1039,7 +1040,8 @@
                       const cId = Number(p.conversationid || 0);
                       const normTxt = normalizeDedupText(p.lastmessage || p.interactiontext || '');
                       const msgUuid = String(p.uuid || '').trim();
-                      const wsKey = `${cId}::${normTxt}`;
+                      const useUuidOnly = msgUuid && (p.lastmessage || p.interactiontext) === 'un momento';
+                      const wsKey = useUuidOnly ? `${cId}::uuid::${msgUuid}` : `${cId}::${normTxt}`;
                       const now = Date.now();
 
                       // Verificar si ya fue bloqueado por UUID o si el mismo eco WS ya entró en los últimos 25s
@@ -1066,7 +1068,7 @@
                             const itTime = it.createdate ? new Date(it.createdate).getTime() : 0;
                             if (
                               (msgUuid && it.uuid && String(it.uuid) === msgUuid) ||
-                              (normTxt && itNorm === normTxt && (!itTime || Math.abs(now - itTime) < 30000))
+                              (!useUuidOnly && normTxt && itNorm === normTxt && (!itTime || Math.abs(now - itTime) < 30000))
                             ) {
                               alreadyInRedux = true;
                               break;
@@ -1589,6 +1591,7 @@
         const isGreetingMsg = normMsg.includes('holatecnico') && normMsg.includes('procederemos');
         const dedupKey = `${convId}::${normMsg}`;
         const now = Date.now();
+        const isManualOneMoment = forceManual === true && messageText === 'un momento';
 
         // 0. Candado estricto por etapa de conversación (1 solo saludo y 1 sola 2° respuesta por convId o ticketnum)
         if (!forceManual) {
@@ -1627,7 +1630,7 @@
         }
 
         // 1. Candado de Idempotencia por texto: Si ya se envió en los últimos 60s, devolver éxito cacheado sin reenviar
-        if (recentSentReplies.has(dedupKey)) {
+        if (!isManualOneMoment && recentSentReplies.has(dedupKey)) {
           const cached = recentSentReplies.get(dedupKey);
           if (now - cached.timestamp < 60000) {
             postToContentScript('API_REPLY_RESULT', {
@@ -1751,7 +1754,9 @@
               ? [...cachedInteractionsMap.get(convId)]
               : [];
             const alreadyInRows = existingRows.some(
-              (r) => r && normalizeDedupText(r.interactiontext || r.text || r.messagetext || r.lastmessage || '') === normMsg
+              (r) => r && (isManualOneMoment
+                ? r.uuid === replyUuid || (interactionId && String(r.interactionid) === String(interactionId))
+                : normalizeDedupText(r.interactiontext || r.text || r.messagetext || r.lastmessage || '') === normMsg)
             );
             if (!alreadyInRows) {
               existingRows.push({
@@ -1867,7 +1872,7 @@
                         if (!it) continue;
                         if (
                           (it.uuid && String(it.uuid) === replyUuid) ||
-                          (isHumanAgentInteraction(it, grp.usertype) && normalizeDedupText(it.interactiontext || '') === normMsg)
+                          (!isManualOneMoment && isHumanAgentInteraction(it, grp.usertype) && normalizeDedupText(it.interactiontext || '') === normMsg)
                         ) {
                           foundInRedux = true;
                           break;
@@ -1875,7 +1880,7 @@
                       }
                       if (foundInRedux) break;
                     }
-                  } else if (!isSelAfter && seenWsAgentEchoes.has(dedupKey)) {
+                  } else if (!isSelAfter && seenWsAgentEchoes.has(isManualOneMoment ? `${convId}::uuid::${replyUuid}` : dedupKey)) {
                     foundInRedux = true;
                   }
 
@@ -1888,7 +1893,7 @@
                     }
                   } else {
                     blockedSocketEchoUuids.add(replyUuid);
-                    seenWsAgentEchoes.set(dedupKey, Date.now());
+                    seenWsAgentEchoes.set(isManualOneMoment ? `${convId}::uuid::${replyUuid}` : dedupKey, Date.now());
                     store.dispatch({
                       type: 'inbox/NEW_MESSAGE_FROM_CLIENT',
                       payload: {
