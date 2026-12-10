@@ -1362,3 +1362,62 @@
 #sy-mac-panel .sy-mac-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #sy-mac-panel .sy-mac-row button { padding: 4px; }
 #sy-mac-panel [role="status"]:empty { display: none; }
+
+/* 4.3 · Controles compactos de Shyrley. La paleta base del panel se conserva. */
+.shyrley-copilot-widget [hidden],#sy-sac-panel [hidden]{display:none!important}
+.sy-tool-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0 7px}
+.sy-tool-btn{min-width:0;min-height:26px;padding:3px 5px;border:1px solid #ffc7d8;border-radius:7px;background:#fff6f9;color:var(--sh-ink,#7b3350);font:730 11px/1.2 system-ui;cursor:pointer}
+.sy-tool-btn:hover,.sy-tool-btn[aria-expanded=true]{background:#ffe9f0;border-color:#e895b3}
+.sy-profile-editor{font-size:11px;margin:5px 0 7px}
+.sy-profile-editor summary{cursor:pointer;color:var(--sh-ink,#7b3350);font-weight:700}
+#sy-template-assist{margin:4px 0;color:var(--sh-ink,#7b3350)}
+#sy-template-fields{display:grid;gap:7px;margin-top:6px}
+#sy-template-fields fieldset{min-width:0;margin:0;border:1px solid #ffc7d8;border-radius:8px;padding:5px 6px;background:#fff6f9}
+#sy-template-fields legend{font:750 10px/1.3 system-ui;color:var(--sh-ink,#7b3350);padding:0 4px}
+#sy-template-fields .sy-auth-equipment-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0;padding:5px;background:#fff;border:1px solid #ffd3e0;border-radius:7px}
+#sy-template-fields .sy-auth-equipment-row :is(input,select){grid-column:1/-1;min-width:0;width:100%}
+#sy-template-fields input,#sy-template-fields select{min-width:0;box-sizing:border-box}
+.sy-template-field{display:grid;gap:4px;color:var(--sh-ink,#7b3350)}
+.sy-template-field label{font-size:11px;font-weight:720}
+.sy-template-ocr,.sy-plan-hide,.sy-plan-add,#sy-template-fields .sy-auth-equipment-row>button[aria-label="Quitar este equipo"]{appearance:none;padding:3px 5px;min-height:24px;border:1px solid #edb7cb;border-radius:6px;background:#fff;color:var(--sh-ink,#7b3350);font:650 10px/1.2 system-ui;cursor:pointer}
+.sy-template-ocr:hover,.sy-plan-hide:hover,.sy-plan-add:hover{background:#ffe9f0}
+.sy-plan-hide{display:block;margin:0 0 4px auto}
+.sy-plan-restore{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px}
+.sy-plan-add{border-style:dashed}
+#sy-template-fields .sy-tpl-apply{background:#ad426b;border-color:#ad426b;color:#fff;padding:5px;min-height:27px;font-size:11px;font-weight:750}
+#sy-toa-equipment{margin:3px 0 5px;border:1px solid #f1b7cb;border-left:2px solid #e0709a;border-radius:6px;background:#fff6f9;padding:3px 5px;color:var(--sh-ink,#7b3350)}
+.sy-toa-equip-line,#sy-toa-equipment-counts{display:flex;align-items:center;flex-wrap:wrap;gap:3px}
+#sy-toa-equipment h3,#sy-toa-equipment p{margin:0;font:700 10px/1.3 system-ui}
+#sy-toa-equipment-counts span{background:#ffe9f0;border-radius:4px;padding:1px 3px;font:610 10px/1.3 system-ui}
+#sy-toa-equipment-prepare{margin:3px 0 0;min-height:22px}
+#sy-toa-equipment-prepare:disabled{opacity:.55;cursor:not-allowed}
+
+/* SAC flotante, en rosa claro, blanco y ciruela; consulta de solo lectura. */
+#sy-sac-panel{position:fixed;inset:auto;margin:0;width:min(405px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;box-sizing:border-box;padding:0;background:#fff6f9;border:1px solid #eeb0c8;border-radius:12px;color:#7b3350;box-shadow:0 13px 37px #70304f36;font:12px/1.35 system-ui}
+#sy-sac-panel:not(:popover-open){display:none}
+#sy-sac-panel .sy-sac-handle{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:28px minmax(0,1fr) auto 27px;gap:7px;align-items:center;height:auto;padding:8px 9px;cursor:grab;touch-action:none;user-select:none;background:linear-gradient(120deg,#ffe4ed,#f9c9de);border-bottom:1px solid #e9aecd}
+#sy-sac-panel .sy-sac-handle:active{cursor:grabbing}
+.sy-sac-emblem{width:28px;height:28px;border-radius:50%;object-fit:contain;background:#fff6f9;border:1px solid #eeafc9;pointer-events:none}
+.sy-sac-heading{min-width:0;display:grid}
+.sy-sac-heading small,.sy-sac-grip{color:#915271;font:700 9px/1.25 system-ui;letter-spacing:.06em}
+.sy-sac-heading strong{font-size:13px}
+#sy-sac-panel #sy-sac-close{appearance:none;width:27px;height:26px;padding:0;border-radius:6px;border:1px solid #eab2ca;background:#fff3f9;color:#7b3350;font:700 16px/1 system-ui;cursor:pointer}
+.sy-sac-body{padding:8px 10px}
+.sy-sac-note{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:10px;color:#87506c}
+.sy-sac-note span{padding:2px 4px;border-radius:4px;background:#fbdce9;color:#77314e;font-weight:740}
+.sy-sac-config summary{cursor:pointer;font-size:11px}
+#sy-sac-panel label{display:block;margin:5px 0 3px;font:700 11px/1.25 system-ui}
+.sy-sac-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+#sy-sac-panel input.sy-auth-input{min-width:0;width:100%;box-sizing:border-box;background:#fff;color:#683851;border:1px solid #ecb5cc;border-radius:7px;padding:6px}
+#sy-sac-panel :is(#sy-sac-search,#sy-sac-save-origin){border:1px solid #a74069;border-radius:6px;background:#a74069;color:#fff;font:700 11px system-ui;padding:4px 8px;cursor:pointer}
+#sy-sac-panel :is(input,button,summary):focus-visible,.sy-tool-row button:focus-visible{outline:2px solid #ac4973;outline-offset:1px}
+#sy-sac-status{background:#ffe9f0;border-left:2px solid #df79a0;border-radius:5px;margin:6px 0 0;padding:5px 6px}
+#sy-sac-panel[data-status=error] #sy-sac-status{background:#ffe7e7;color:#92274e}
+#sy-sac-panel[data-status=ready] #sy-sac-status{background:#e8f8ee;color:#24613e;border-left-color:#69c995}
+.sy-sac-scroll{max-height:230px;overflow:auto;margin-top:5px}
+#sy-sac-table{border-collapse:collapse;width:100%;background:#fff;margin:0}
+#sy-sac-table :is(th,td){font-size:10px;text-align:left;border-bottom:1px solid #f1d1de;padding:5px;overflow-wrap:anywhere}
+#sy-sac-table thead th{position:sticky;top:0;background:#fae4ef;color:#7b3350}
+.sy-sac-badge{display:inline-block;padding:2px 4px;border-radius:7px;font-size:9px;font-weight:750;background:#fae4ef}
+.sy-sac-badge[data-result=success]{background:#e8f8ee;color:#24613e}
+.sy-sac-badge[data-result=error]{background:#ffe5ed;color:#a22c55}

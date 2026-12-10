@@ -2703,12 +2703,7 @@
     isStepInProgress = false;
     clearTimeout(scannerLoopTimeout);
     if (inboxArrivalObserver) inboxArrivalObserver.disconnect();
-    const btn = document.getElementById('sy-btn-scanner');
     const badge = document.getElementById('sy-scanner-status');
-    if (btn) {
-      btn.classList.remove('active');
-      btn.innerText = "Reanudar";
-    }
     if (badge) {
       badge.innerText = "En pausa";
     }
@@ -2742,14 +2737,9 @@
     isScanningQueue = !isScanningQueue;
     isPausedForQuestion = false;
     isStepInProgress = false;
-    const btn = document.getElementById('sy-btn-scanner');
     const badge = document.getElementById('sy-scanner-status');
 
     if (isScanningQueue) {
-      if (btn) {
-        btn.classList.add('active');
-        btn.innerText = "Pausar";
-      }
       if (badge) {
         badge.innerText = "Vigilando";
       }
@@ -3673,12 +3663,57 @@
 
   // TOA: consulta sin datos persistentes; la sesión y el modelo de petición permanecen en la pestaña TOA.
   const lcToa = {sot:'',at:0,busy:false,result:null,request:0};
+  function lcToaRowsOccupied(entry) {const rows=entry.state();return rows.length>1||rows.some(r=>r.some(Boolean));}
+  function lcEquipmentInstallEntry() {
+    const host=document.getElementById('sy-template-fields');
+    if(!host||host.hidden||lcModes.mode!=='fields')return null;
+    return lcModes.entries.find(e=>e.equipment&&e.prepare&&/^(?:EQUIPOS\s+(?:A\s+)?INSTALAR|EQUIPOS\s+ACTIVADOS)$/.test(e.label)&&e.group&&!e.group.hidden)||null;
+  }
+  function lcRenderToaEquipment(sot,value,busy) {
+    const pane=document.getElementById('sy-toa-equipment');if(!pane)return;
+    const data=value?.equipment;
+    const ticket=lcCurrentTicket();
+    const same=Boolean(sot&&ticket&&tplSotFor(ticket)===String(sot));
+    const found=Boolean(same&&!busy&&value?.status==='found'&&value.equipmentEligible===true&&value.kind!=='fuera');
+    pane.hidden=!found;
+    pane.dataset.sot=same?String(sot):'';
+    const status=document.getElementById('sy-toa-equipment-status'), cards=document.getElementById('sy-toa-equipment-counts'), apply=document.getElementById('sy-toa-equipment-prepare');
+    if(!found){cards.hidden=true;apply.hidden=true;status.textContent='';return;}
+    const available=data?.status==='available';
+    const counts=['routers','decos','repetidores'].map(key=>{const n=Number(data?.counts?.[key]);return Number.isInteger(n)&&n>=0?Math.min(640,n):0;});
+    const total=counts.reduce((a,b)=>a+b,0);
+    cards.hidden=!available;
+    const badges=cards.querySelectorAll('strong');counts.forEach((n,i)=>{if(badges[i])badges[i].textContent=String(n);});
+    status.hidden=available&&total>0;
+    status.textContent=available?'Sin equipos para instalar.':'Sin datos de equipos. Abre el detalle en TOA y vuelve a consultar.';
+    const target=available&&total?lcEquipmentInstallEntry():null;
+    apply.hidden=!target;
+    if(target){apply.disabled=lcToaRowsOccupied(target);apply.textContent=total>24?'Preparar hasta 24 filas':'Preparar filas para instalar';}
+  }
+  function lcPrepareFromToa() {
+    const ticket=lcCurrentTicket(),f=ticket?shyEnsureForm(ticket):null;
+    if(!lcCanEditFields(f)||lcToa.busy||tplSotFor(ticket)!==lcToa.sot||lcToa.result?.equipmentEligible!==true||lcToa.result?.kind==='fuera')return;
+    const data=lcToa.result?.equipment, entry=lcEquipmentInstallEntry();
+    if(!entry||data?.status!=='available'||!Array.isArray(data.items)||lcToaRowsOccupied(entry))return;
+    const approved=new Set(['EMTA','ONT','DECO IPTV','DECO HFC','REPETIDOR']);
+    const types=[];
+    for(const item of data.items.slice(0,80)){
+      if(!['routers','decos','repetidores'].includes(item?.group)||!Number.isInteger(item.qty)||item.qty<1||item.qty>8)continue;
+      for(let i=0;i<item.qty&&types.length<24;i++)types.push(approved.has(item.type)?item.type:'');
+    }
+    if(!types.length)return;
+    entry.prepare(types);
+    showToast('Filas preparadas. Confirma modelo y serie o MAC.', 'info');
+    lcRenderToaEquipment(lcToa.sot,lcToa.result,false);
+  }
+
   function lcToaRender(sot) {
     const box=document.getElementById('sy-toa-status');
     if (!box) return;
     box.style.display=sot?'flex':'none';
-    if (!sot) return;
     const value=lcToa.sot===sot?lcToa.result:null;
+    lcRenderToaEquipment(sot,value,lcToa.sot===sot&&lcToa.busy);
+    if (!sot) return;
     const mark=box.querySelector('.sy-toa-dot');
     const text=box.querySelector('.sy-toa-message');
     const desc=box.querySelector('.sy-toa-worktype');
@@ -3713,18 +3748,19 @@
     const request=++lcToa.request;
     lcToaRender(sot);
     try {
-      chrome.runtime.sendMessage({action:'lcToaLookup',sot},(res)=>{
+      chrome.runtime.sendMessage({action:'shyrleyToaLookup',sot},(res)=>{
         if (request!==lcToa.request || lcToa.sot!==sot) return;
         lcToa.busy=false;
         const error=chrome.runtime.lastError;
         lcToa.result=error?{status:'error'}:(res && res.ok?res.result:{status:res?.status||'error'});
-        lcToaRender(sot);
+        const ticket=lcCurrentTicket();
+        if(ticket&&tplSotFor(ticket)===sot&&!isDisabledInThisTab)lcToaRender(sot);
       });
     } catch (_) {lcToa.busy=false;lcToa.result={status:'error'};lcToaRender(sot);}
   }
 
   // Únicamente para el HTML local; nunca expone controles de consulta en Laraigo.
-  if (location.protocol === 'file:') window.__lucarioSimRefreshToa = (sot) => lcToaLookup(sot, true);
+  if (location.protocol === 'file:') window.__shyrleySimRefreshToa = (sot) => lcToaLookup(sot, true);
 
   function shyRender() {
     const card = document.getElementById('shy-card');
@@ -3736,6 +3772,7 @@
     lcRenderRejection(f);
     tplRenderPext(f);
     tplRenderAuth(f);
+    lcAssistModeRender(f);
 
     $('shy-ticket').textContent = f ? `#${f.ticketnum}` : '—';
     const sotEl = $('shy-sot');
@@ -3846,7 +3883,8 @@
     { key: 'activacion',   label: 'Activación' },
     { key: 'plan',         label: 'Cambio de plan' },
     { key: 'equipo',       label: 'Cambio de equipo' },
-    { key: 'mesh',         label: 'Activación Mesh' },
+    { key: 'mesh',         label: 'Registro de repetidor / Activación Mesh' },
+    { key: 'registro',     label: 'Registro de equipo' },
     { key: 'reenvio',      label: 'Reenvío' },
     { key: 'traslado',     label: 'Traslado externo' },
     { key: 'traslado_interno', label: 'Traslado interno' },
@@ -3880,6 +3918,7 @@
   const TPL_WHO = 'REALIZADO POR: {ASESOR}' + TPL_SUFFIX;
   const TPL_HEAD = 'MESA MULTISKILL HITSS - ';
   const TPL_DEFAULTS = {
+    registro: ['TICKET: {TICKET}', TPL_HEAD + 'REGISTRO DE EQUIPO', 'EQUIPOS REGISTRADOS: ', 'ESTADO: REGISTRADO', TPL_WHO].join('\n'),
     activacion: ['TICKET: {TICKET}', TPL_HEAD + 'ACTIVACION', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     plan: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE PLAN', '', 'EQUIPOS ACTIVOS: ', '', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'ESTADO: ATENDIDO', TPL_WHO].join('\n'),
     equipo: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE EQUIPO', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'CODIGO DE AUT.: ', 'ESTADO:  ACTIVADO', 'REALIZADO POR: {ASESOR}'].join('\n'),
@@ -4110,9 +4149,9 @@
         const all = [...text.matchAll(re)];
         return all.length ? all[all.length - 1][1].trim() : '';
       };
-      const servicio = shyNorm(lastOf(/servicio\s*:\s*([^\r\n]+)/gi));
-      const sub = shyNorm(lastOf(/sub\s*motivo\s*:\s*([^\r\n]+)/gi));
-      key = tplKeyFromText(sub, servicio, shyNorm(text));
+      const servicio = shyNorm(lastOf(/(?<![\p{L}])servicio[ \t]*:[ \t]*([^\r\n]+)/giu));
+      const sub = shyNorm(lastOf(/sub[ \t]*motivo[ \t]*:[ \t]*([^\r\n]+)/gi));
+      key = lcRefineTemplate(tplKeyFromText(sub, servicio, ""), servicio, sub, text);
       const sots = [...text.matchAll(/SOT\s*[:#-]?\s*(\d{5,12})/gi)];
       sot = sots.length ? sots[sots.length - 1][1] : '';
     } catch (e) { }
@@ -4182,15 +4221,8 @@
     const isPreviousGenerated = tplIsKnownGeneratedText(f);
     if (String(f.obs || '').trim() && !f.obsAuto && !isPreviousGenerated) return;
     const name = tplGetName();
-    let key = tplDetect(f.ticketnum);
-    if (!key || key === 'cintillo_?') return;
-    if (key.indexOf('pext_') === 0) {
-      // Derivación a PEXT: la plantilla depende del tipo elegido en el combo
-      const opts = tplPextOptions(key) || [...TPL_PEXT.ftth, ...TPL_PEXT.hfc];
-      const chosen = opts.find((o) => o.key === f.pextType);
-      if (!chosen) return;
-      key = chosen.key;
-    }
+    const key = tplResolvedKey(f);
+    if (!key) return;
 
     const text = tplBuild(key, f.ticketnum, name, (key.startsWith('pext_ftth_') || key === 'mantto') ? tplCollectText(f.ticketnum) : '');
     if (text && text !== f.obs) {
@@ -4205,7 +4237,7 @@
     const sel = document.getElementById('tpl-pext-select');
     if (!wrap || !sel) return;
     const group = f ? tplDetect(f.ticketnum) : null;
-    const isPext = Boolean(group && group.indexOf('pext_') === 0);
+    const isPext = Boolean(f && lcCanEditFields(f) && ['pext_ftth','pext_hfc','pext_?'].includes(group));
     wrap.style.display = isPext ? 'block' : 'none';
     if (!isPext) return;
     if (sel.dataset.group !== group) {
@@ -4236,7 +4268,7 @@
   const AUTH_ADVISOR_KEY = 'lc_auth_advisor_id_v1';
   const AUTH_SEQUENCE_KEY = 'lc_auth_issued_v1'; // solo lectura para migración antigua
   const AUTH_DAILY_KEY = 'lc_auth_daily_counters_v2';
-  const AUTH_DEFAULT_ADVISOR = 'E758940';
+  const AUTH_DEFAULT_ADVISOR = '';
   const AUTH_REASONS = [
     'EQUIPO CON DAÑO FISICO', 'EQUIPO NO REGISTRA',
     'EQUIPO CON INTERMITENCIA', 'EQUIPO NO ENGANCHA',
@@ -4331,13 +4363,13 @@
     const wrap = document.getElementById('sy-auth-wrap');
     const modal = document.getElementById('sy-auth-modal');
     if (!wrap || !modal) return;
-    const eligible = Boolean(f && ['reenvio', 'mantto'].includes(tplDetect(f.ticketnum))); 
+    const eligible = Boolean(f && ['reenvio', 'mantto'].includes(tplResolvedKey(f))); 
     wrap.style.display = eligible ? 'block' : 'none';
     const disabled = !eligible || f.state === 'closed' || f.state === 'closing';
     const openButton = document.getElementById('sy-auth-open');
     if (openButton) openButton.disabled = disabled;
     const restoreButton = document.getElementById('sy-auth-mantto-restore');
-    const isMantto = eligible && tplDetect(f.ticketnum) === 'mantto';
+    const isMantto = eligible && tplResolvedKey(f) === 'mantto';
     if (restoreButton) {
       restoreButton.style.display = isMantto && f.authCode && !f.authVoided ? 'block' : 'none';
       restoreButton.disabled = disabled;
@@ -4395,7 +4427,7 @@
     function show(open) {
       if (open) {
         panel.showPopover();
-        const anchor = toggle.closest('.sy-header').getBoundingClientRect();
+        const anchor = (toggle.closest('.sy-tool-row') || toggle).getBoundingClientRect();
         place(position?.x ?? anchor.left - panel.offsetWidth - 8, position?.y ?? anchor.top);
       } else {
         panel.hidePopover();
@@ -4458,7 +4490,7 @@
     render();
   }
 
-  function authEquipmentList(container, catalog) {
+  function authEquipmentList(container, catalog, allowOcr = false) {
     const types = {
       EMTA: [...new Set(catalog.modelos.hfc.flatMap(x => x.split(' / ')))],
       ONT: catalog.modelos.ftth,
@@ -4470,7 +4502,7 @@
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'sy-auth-equipment-add';
-    add.textContent = container.id.endsWith('remove') ? '+ Agregar retiro' : '+ Agregar instalación';
+    add.textContent = container.dataset.addLabel || (container.id.endsWith('remove') ? '+ Agregar retiro' : '+ Agregar instalación');
     container.append(rows, add);
     function suggest(raw) {
       const id = authIdentifier(raw);
@@ -4533,6 +4565,10 @@
       };
       type.onchange = () => { pinned = !!type.value; update(); };
       remove.onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
+      if (allowOcr) {
+        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';
+        scan.onclick=()=>lcOpenOcr(serial,'equipo',ua);row.append(scan);
+      }
       rows.append(row);
       update();
       return serial;
@@ -4541,7 +4577,7 @@
     for (const ev of ['keydown','keypress','keyup']) container.addEventListener(ev,e=>e.stopPropagation());
     return {
       reset() { rows.replaceChildren(); addRow(); },
-      read() {
+      read(silent = false) {
         const lines = [];
         for (const row of rows.children) {
           const [serial,ua,type,model] = row.children;
@@ -4549,10 +4585,10 @@
           const idField = type.value === 'DECO HFC' ? ua : serial;
           const id = authIdentifier(idField.value);
           const missing = [type, model].find(el => !el.value);
-          if (missing || !id) { (missing || idField).focus(); return ''; }
+          if (missing || !id) { if(silent)continue; (missing || idField).focus(); return ''; }
           if (deco) {
             const sn = authIdentifier(serial.value);
-            if (type.value === 'DECO HFC' && !sn) { serial.focus(); return ''; }
+            if (type.value === 'DECO HFC' && !sn) { if(silent)continue; serial.focus(); return ''; }
             const parts = type.value === 'DECO HFC' ? [sn, id, model.value] : ['FTTH',model.value];
             lines.push('DECO: '+parts.join(' / '));
           } else {
@@ -4583,6 +4619,7 @@
     const counterPanel = get('sy-auth-counter-panel');
     get('sy-auth-counter-toggle')?.addEventListener('click', () => {
       counterPanel.style.display = counterPanel.style.display === 'none' ? 'block' : 'none';
+      get('sy-auth-counter-toggle').setAttribute('aria-expanded', String(counterPanel.style.display !== 'none'));
       const resetConfirm = get('sy-auth-counter-reset-confirm');
       if (resetConfirm) resetConfirm.style.display = 'none';
       authRefreshCounters();
@@ -4639,13 +4676,14 @@
       return id ? shyEnsureForm(id) : null;
     };
     const catalog = {"modelos": {"hfc": ["CGA2121 CM", "F@ST3686 CM", "FAST3686V2.2 CM", "FAST3890V3 CM", "Infinity601 CM", "TG2482AL CM", "TG3442A CM", "CGA4233CLP2 CM", "TC7300 / DPC3940L", "TC7300", "DPC3940L", "TG862A", "TG862G", "TG1662G / TG862G", "TG1672G / TG862G", "DPC3928S", "DPQ3925"], "ftth": ["HG8145V5", "F6600PV9.0.12", "F680V6.0.08", "HG8145X6-10", "HG8145X6-13", "HG8245W5-6T", "F@ST5670v2"]}, "ouiHfc": {"109397": "TG2482AL CM", "184859": "Infinity601 CM", "207355": "TG862G", "302478": "F@ST3686 CM", "407009": "TG862G", "482952": "FAST3890V3 CM", "509551": "TG2482AL CM", "589043": "F@ST3686 CM", "601971": "TG1662G / TG862G", "786559": "F@ST3686 CM", "CC00F1": "FAST3890V3 CM", "D0CF0E": "FAST3890V3 CM", "20B82B": "FAST3890V3 CM", "7C1689": "FAST3890V3 CM", "4C195D": "FAST3890V3 CM", "E4C0E2": "FAST3890V3 CM", "C4EB41": "FAST3890V3 CM", "E8D2FF": "FAST3890V3 CM", "ECBEDD": "FAST3890V3 CM", "F8084F": "FAST3890V3 CM", "D06EDE": "FAST3890V3 CM", "2C79D7": "FAST3890V3 CM", "65FD96": "FAST3686V2.2 CM", "3C585D": "FAST3686V2.2 CM", "B0FC88": "FAST3686V2.2 CM", "5447CC": "FAST3686V2.2 CM", "C03C04": "F@ST3686 CM", "506F0C": "FAST3686V2.2 CM", "345D9E": "FAST3686V2.2 CM", "C1689C": "FAST3686V2.2 CM", "D833B7": "FAST3686V2.2 CM", "64FD96": "FAST3686V2.2 CM", "8CFDDE": "FAST3686V2.2 CM", "44D454": "FAST3686V2.2 CM", "981E19": "FAST3686V2.2 CM", "3093BC": "FAST3686V2.2 CM", "582FF7": "FAST3686V2.2 CM", "E8ADA6": "FAST3686V2.2 CM", "700B01": "FAST3686V2.2 CM", "D05794": "FAST3686V2.2 CM", "5CB13E": "FAST3686V2.2 CM", "A86ABB": "FAST3686V2.2 CM", "6CBAB8": "FAST3686V2.2 CM", "A08E78": "F@ST3686 CM", "A039EE": "FAST3686V2.2 CM", "AC3B77": "FAST3686V2.2 CM", "AC4CA5": "CGA2121 CM", "F8D2AC": "CGA2121 CM", "D4E2CB": "CGA2121 CM", "B85E71": "CGA2121 CM", "B8A535": "CGA2121 CM", "10A793": "CGA2121 CM", "1C9ECC": "CGA4233CLP2 CM", "ECA81F": "CGA2121 CM", "8C6A8D": "CGA2121 CM", "4075C3": "CGA2121 CM", "989D5D": "CGA2121 CM", "484BD4": "CGA2121 CM", "E4BFFA": "CGA2121 CM", "08A7C0": "CGA2121 CM", "441C12": "CGA2121 CM", "8417EF": "CGA2121 CM", "5C7695": "CGA2121 CM", "10C25A": "CGA2121 CM", "80D04A": "CGA2121 CM", "383FB3": "CGA2121 CM", "889E68": "CGA2121 CM", "A0FF70": "CGA2121 CM", "705A9E": "TC7300 / DPC3940L", "FC528D": "TC7300", "F44B2A": "DPC3940L", "1C937C": "TG3442A CM", "8C763F": "TG3442A CM", "D46C6D": "TG3442A CM", "10E177": "TG3442A CM", "F8790A": "TG3442A CM", "C09435": "TG3442A CM", "ECA940": "TG2482AL CM", "A8705D": "TG3442A CM", "ACDB48": "TG3442A CM", "50A5DC": "TG2482AL CM", "189C27": "TG2482AL CM", "90C792": "TG2482AL CM", "8871B1": "TG2482AL CM", "901ACA": "TG2482AL CM", "9CC8FC": "TG2482AL CM", "FCAE34": "TG2482AL CM", "948FCF": "TG2482AL CM", "748A0D": "TG2482AL CM", "D43FCB": "TG2482AL CM", "C863FC": "TG2482AL CM", "F0AF85": "TG2482AL CM", "8C61A3": "TG2482AL CM", "D4AB82": "TG2482AL CM", "704FB8": "TG2482AL CM", "3C0461": "TG2482AL CM", "A811FC": "TG2482AL CM", "F8F532": "TG2482AL CM", "4C1265": "TG2482AL CM", "8C09F4": "TG862A", "C83FB4": "TG1672G / TG862G", "384C90": "TG862G", "ACEC80": "TG862G", "BCCAB5": "TG862G", "14ABF0": "TG862G", "E8ED05": "TG862G", "986B3D": "TG862G", "083E0C": "TG862G", "14CFE2": "TG862G", "E83EFC": "TG862G", "78719C": "TG862A", "94E8C5": "TG862A", "ACB313": "TG862A", "D40598": "TG862A", "481D70": "DPC3928S", "105F49": "DPQ3925"}, "decos": {"iptv": ["B866V2", "B866V2-H", "SEI800AMXPE"], "hfc": ["DCX525", "DTA 101", "DCX700"]}, "ontHuawei": ["HG8145V5", "HG8145X6-10", "HG8145X6-13", "HG8245W5-6T"], "ontZte": ["F6600PV9.0.12", "F680V6.0.08"], "repetidores": ["REPETIDOR ZXHN H3601P 180000528400 ZTE", "ROUTER K562E-10 50087708 HUAWEI"]};
+    lcModes.catalog=catalog; lcModes.rendered='';
     initMacConverter(catalog);
-    const retire = authEquipmentList(get("sy-auth-remove"), catalog);
-    const install = authEquipmentList(get("sy-auth-install"), catalog);
+    const retire = authEquipmentList(get("sy-auth-remove"), catalog, true);
+    const install = authEquipmentList(get("sy-auth-install"), catalog, true);
     get('sy-auth-open')?.addEventListener('click', () => {
       authMigrateLegacy();
       const f = current();
-      if (!f || !['reenvio', 'mantto'].includes(tplDetect(f.ticketnum)) || f.state === 'closed' || f.state === 'closing') return;
+      if (!f || !['reenvio', 'mantto'].includes(tplResolvedKey(f)) || f.state === 'closed' || f.state === 'closing') return;
       const modal = get('sy-auth-modal');
       modal.dataset.ticket = f.ticketnum;
       retire.reset();
@@ -4666,10 +4704,10 @@
     });
     get('sy-auth-create')?.addEventListener('click', () => {
       const f = current(); const modal = get('sy-auth-modal');
-      if (!f || String(f.ticketnum) !== modal.dataset.ticket || !['reenvio', 'mantto'].includes(tplDetect(f.ticketnum))) return;
+      if (!f || String(f.ticketnum) !== modal.dataset.ticket || !['reenvio', 'mantto'].includes(tplResolvedKey(f))) return;
       if (f.state === 'closed' || f.state === 'closing') return;
       const removeMac = retire.read();
-      const isMantto = tplDetect(f.ticketnum) === 'mantto';
+      const isMantto = tplResolvedKey(f) === 'mantto';
       const installMac = isMantto ? '' : install.read();
       const reasonText = (reason.value === 'OTHER' ? get('sy-auth-other').value : reason.value).trim().toUpperCase();
       if (!authAdvisorId() || !/^[A-Z0-9]+$/.test(authAdvisorId())) {
@@ -4708,7 +4746,7 @@
     // Volver a la plantilla de mantenimiento en el MISMO recuadro de editor.
     get('sy-auth-mantto-restore')?.addEventListener('click', () => {
       const f = current();
-      if (!f || tplDetect(f.ticketnum) !== 'mantto' || f.state === 'closed' || f.state === 'closing') return;
+      if (!f || tplResolvedKey(f) !== 'mantto' || f.state === 'closed' || f.state === 'closing') return;
       const previous = String(f.manttoSavedText || '').trim();
       f.obs = previous || tplBuild('mantto', f.ticketnum, tplGetName(), tplCollectText(f.ticketnum));
       f.obsEdited = true; f.obsAuto = false; f.obsDirty = true;
@@ -4763,6 +4801,7 @@
         const f = tkt ? shyEnsureForm(tkt) : null;
         if (!f) return;
         if (f.state === 'closed' || f.state === 'closing') return;
+        if(f.motivo==='irrelevante')return;
         const hasManual = f.obsEdited && String(f.obs || '').trim();
         if (pextSel.value && hasManual && !window.confirm('Ya editaste el texto. ¿Reemplazarlo por la plantilla elegida?')) {
           pextSel.value = f.pextType || '';
@@ -5035,6 +5074,7 @@
     });
 
     tplInit();
+    lcInitTools();
     authInit();
 
     closurePanelRefreshTimer = setInterval(shyUiTick, 400);
@@ -5097,7 +5137,6 @@
           <span class="sy-title-text">SHYRLEY</span>
         </div>
         <div class="sy-actions">
-          <button type="button" id="sy-mac-toggle" class="sy-btn-icon" title="Convertidor EMTA" aria-label="Convertidor EMTA" aria-expanded="false" aria-controls="sy-mac-panel">🔄</button>
           <button id="sy-btn-disable-tab" class="sy-btn-disable-tab" title="Activo / No activo en esta pestaña">🟢 Activo</button>
           <button id="sy-btn-collapse" class="sy-btn-icon" title="Minimizar">🗕</button>
         </div>
@@ -5115,17 +5154,46 @@
           <small role="status"></small></div>
         </form>
 
+        <form id="sy-sac-panel" popover="manual" role="dialog" aria-labelledby="sy-sac-title">
+          <header class="sy-sac-handle" id="sy-sac-handle" title="Arrastra para mover el panel">
+            <img class="sy-sac-emblem" src="${imgChibi}" alt="" draggable="false">
+            <div class="sy-sac-heading"><small>Shyrley</small><strong id="sy-sac-title">Historial SAC</strong></div>
+            <span class="sy-sac-grip" aria-hidden="true">⋮⋮</span>
+            <button type="button" id="sy-sac-close" aria-label="Cerrar SAC" title="Cerrar SAC">×</button>
+          </header>
+          <div class="sy-sac-body">
+            <div class="sy-sac-note"><span>Solo consulta</span> No modifica la plantilla.</div>
+          <details class="sy-sac-config"><summary>Configurar pestaña SAC</summary><label for="sy-sac-origin">Dirección de SAC</label>
+            <div class="sy-sac-search-row"><input id="sy-sac-origin" type="url" class="sy-auth-input" autocomplete="off" placeholder="Pega solo la dirección del sitio SAC"><button type="button" id="sy-sac-save-origin">Guardar</button></div>
+            <small>Se guarda únicamente el origen del sitio en este navegador.</small>
+          </details>
+            <label for="sy-sac-serial">Serie de ONT</label>
+            <div class="sy-sac-search-row"><input id="sy-sac-serial" class="sy-auth-input" placeholder="Escribe o pega la serie" autocomplete="off" spellcheck="false" maxlength="35">
+              <button type="submit" id="sy-sac-search">Consultar</button>
+            </div>
+            <div id="sy-sac-filter-wrap" hidden><label for="sy-sac-filter">Filtrar historial</label><input id="sy-sac-filter" class="sy-auth-input" type="search" placeholder="Acción, fecha o estado" autocomplete="off"></div>
+            <p id="sy-sac-status" role="status">Introduce una serie ONT.</p>
+            <div class="sy-sac-scroll"><table id="sy-sac-table" hidden><thead><tr><th scope="col">Fecha</th><th scope="col">Acción</th><th scope="col">Estado</th></tr></thead><tbody id="sy-sac-body"></tbody></table></div>
+          </div>
+        </form>
+
+        <nav class="sy-tool-row" aria-label="Herramientas de Shyrley">
+          <button type="button" class="sy-tool-btn" id="sy-auth-counter-toggle" title="Ajustar contador diario" aria-controls="sy-auth-counter-panel" aria-expanded="false">Códigos</button>
+          <button type="button" id="sy-mac-toggle" class="sy-tool-btn" title="Convertidor EMTA" aria-label="Convertidor EMTA" aria-expanded="false" aria-controls="sy-mac-panel">EMTA</button>
+          <button type="button" id="sy-sac-toggle" class="sy-tool-btn" title="Historial SAC" aria-controls="sy-sac-panel" aria-expanded="false">SAC</button>
+        </nav>
+        <div class="sy-auth-counter-panel" id="sy-auth-counter-panel" style="display:none;">
+          <div class="sy-auth-heading">Secuencia de autorización</div>
+          <details class="sy-profile-editor"><summary>Editar perfil de asesor</summary>
         <div class="sy-asesor-row">
-          <label class="sy-asesor-label" for="sy-asesor">💖 Asesor</label>
-          <input id="sy-asesor" class="sy-asesor-input" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="SHYRLEY MELGAJERO" placeholder="SHYRLEY MELGAJERO">
+          <label class="sy-asesor-label" for="sy-asesor">Asesor</label>
+          <input id="sy-asesor" class="sy-asesor-input" type="text" maxlength="60" autocomplete="off" spellcheck="false">
         </div>
         <div class="sy-auth-advisor-row">
           <label class="sy-asesor-label" for="sy-auth-advisor">Cod. asesor</label>
-          <input id="sy-auth-advisor" class="sy-asesor-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" value="E760465" placeholder="Código de asesor">
-          <button type="button" class="sy-auth-counter-toggle" id="sy-auth-counter-toggle" title="Ajustar contador diario">🔢 Códigos</button>
+          <input id="sy-auth-advisor" class="sy-asesor-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Código de asesor">
         </div>
-        <div class="sy-auth-counter-panel" id="sy-auth-counter-panel" style="display:none;">
-          <div class="sy-auth-heading">Secuencia de autorización</div>
+          </details>
           <div class="sy-auth-next" id="sy-auth-counter-day"></div>
           <label class="shy-label" for="sy-auth-counter-used">Códigos usados hoy</label>
           <div class="sy-auth-counter-controls">
@@ -5150,13 +5218,6 @@
           </div>
         </div>
 
-        <div class="sy-scanner-panel">
-          <button id="sy-btn-scanner" class="sy-btn-scanner ${isScanningQueue ? 'active' : ''}">
-            ${isScanningQueue ? '⏸️ Pausar' : '▶️ Auto-atender'}
-          </button>
-
-        </div>
-
         <div class="shy-card" id="shy-card">
           <div class="shy-head">
             <span class="shy-title">🌸 Cierre</span>
@@ -5171,6 +5232,13 @@
             <span class="sy-toa-dot"></span><div class="sy-toa-lines"><span class="sy-toa-message">TOA: pendiente de consulta</span><span class="sy-toa-worktype"></span></div>
             <button id="sy-toa-refresh" class="shy-toa-refresh" type="button" title="Consultar SOT">↻</button>
           </div>
+          <section id="sy-toa-equipment" aria-labelledby="sy-toa-equipment-title" hidden>
+            <div class="sy-toa-equip-line"><h3 id="sy-toa-equipment-title">A instalar</h3>
+              <div id="sy-toa-equipment-counts" hidden><span title="Router, ONT o EMTA">Router <strong>0</strong></span><span>Deco <strong>0</strong></span><span title="Repetidor / Mesh">Mesh <strong>0</strong></span></div>
+            </div>
+            <p id="sy-toa-equipment-status" role="status" hidden></p>
+            <button type="button" id="sy-toa-equipment-prepare" class="sy-template-ocr" hidden>Preparar filas para instalar</button>
+          </section>
           <div class="tpl-settings" id="tpl-settings" style="display: none;">
             <div class="shy-label">✏️ Editar plantilla</div>
             <select class="tpl-select" id="tpl-set-key"></select>
@@ -5185,6 +5253,13 @@
               <button type="button" class="shy-btn shy-btn-cancel" id="tpl-set-reset">↩️ Restaurar</button>
             </div>
           </div>
+          <section id="sy-template-assist" hidden>
+            <label class="shy-label" for="sy-template-mode">Modo de plantilla</label>
+            <select class="tpl-select" id="sy-template-mode"><option value="simple">Solo plantilla</option><option value="fields">Autocompletado</option></select>
+            <div id="sy-template-fallback-wrap" hidden><label class="shy-label" for="sy-template-fallback">Tipo de gestión</label><select class="tpl-select" id="sy-template-fallback"></select></div>
+            <div id="sy-template-fields" hidden></div>
+          </section>
+
           <div class="tpl-pext" id="tpl-pext-wrap" style="display: none;">
             <div class="shy-label">Tipo de derivación <span id="tpl-pext-tech" class="tpl-pext-tech"></span></div>
             <select class="tpl-select" id="tpl-pext-select"></select>
@@ -5272,7 +5347,6 @@
     const collapseBtn = container.querySelector('#sy-btn-collapse');
     const miniCube = container.querySelector('#sy-mini-cube');
     const disableTabBtn = container.querySelector('#sy-btn-disable-tab');
-    const scannerBtn = container.querySelector('#sy-btn-scanner');
     const dragHandle = container.querySelector('#sy-drag-handle');
 
     collapseBtn.addEventListener('click', () => {
@@ -5282,8 +5356,6 @@
     disableTabBtn.addEventListener('click', () => {
       setTabDisabledState(true);
     });
-
-    scannerBtn.addEventListener('click', toggleScanner);
 
     makeWidgetDraggable(container, dragHandle);
     makeWidgetDraggable(container, miniCube, () => {
@@ -5362,6 +5434,270 @@
     toast.dismissTimeout = setTimeout(() => {
       toast.classList.remove('sy-toast-show');
     }, 3000);
+  }
+
+  // Plantillas: una sola resolución de gestión para ambos modos.
+  const lcModes = { mode:'simple', rendered:'', entries:[], pendingOcr:new Map() };
+  function lcCurrentTicket() { return String(reduxSelectedTicketNum || getCurrentTicketNumber() || ''); }
+  function lcRefineTemplate(key, servicio, sub, context) {
+    const unavailable=/^(?:fuera de toa|no disponible|sin datos|desconocido|n\/a|[-—]+)$/.test(servicio);
+    if(key==='activacion'&&(!servicio||unavailable)) key=null;
+    if(!key&&!unavailable){
+      const kind=tplServiceKind(servicio);
+      key=({entrega_mesh:'mesh',accesorio:'mesh',baja_accesorio:'desactivacion_mesh'})[kind]||kind||null;
+      if(!key&&/\b(?:instalacion|activacion)\b/.test(servicio))key='activacion';
+      if(!key&&/\breenvio\b/.test(servicio))key='reenvio';
+    }
+    if(!key&&/\bregistro(?: de)? equipo\b/.test(sub+' '+servicio))key='registro';
+    if(key==='pext_ftth'||key==='pext_hfc'){
+      const detail=String(context||'').match(/^\s*(?:Detalle|Tipo de derivaci[oó]n)[ \t]*:[ \t]*([^\r\n]+)/im);
+      const choice=shyNorm(detail?.[1]||servicio);
+      if(/sin servicio/.test(choice))return key+'_sin';
+      if(key==='pext_ftth'&&/niveles fuera de rango/.test(choice))return 'pext_ftth_niveles';
+      if(key==='pext_hfc'&&/intermitencia/.test(choice))return 'pext_hfc_inter';
+      if(key==='pext_hfc'&&/catv|mala senal/.test(choice))return 'pext_hfc_catv';
+    }
+    return key;
+  }
+  function tplResolvedKey(f) {
+    if(!f)return null;
+    const detected=tplDetect(f.ticketnum);
+    if(Object.hasOwn(TPL_DEFAULTS,detected||''))return detected;
+    if(detected==='pext_ftth'||detected==='pext_hfc'||detected==='pext_?'){
+      const list=tplPextOptions(detected)||[...TPL_PEXT.ftth,...TPL_PEXT.hfc];
+      return list.find(x=>x.key===f.pextType)?.key||null;
+    }
+    return TPL_DEFS.find(x=>x.key===f.lcLocalTemplate&&(!detected||detected!=='cintillo_?'||x.key.startsWith('cintillo_')))?.key||null;
+  }
+  function lcCanEditFields(f) {
+    return Boolean(f && !isDisabledInThisTab && f.motivo !== 'irrelevante' && !['closed','closing'].includes(f.state));
+  }
+  function lcShowStatus(id,message){
+    const el=document.getElementById(id);if(el)el.textContent=message;
+  }
+  async function lcOpenOcr(input,kind,ua){
+    const ticket=lcCurrentTicket();if(!ticket||!input?.isConnected)return;
+    for(const [id,v] of lcModes.pendingOcr)if(v.expires<Date.now()||!v.input.isConnected)lcModes.pendingOcr.delete(id);
+    const token=crypto.randomUUID();
+    lcModes.pendingOcr.set(token,{input,ua,ticket,expires:Date.now()+15*60*1000});
+    const result=await chrome.runtime.sendMessage({action:'shyrleyOpenEquipmentOcr',token,kind}).catch(()=>null);
+    if(!result?.ok){lcModes.pendingOcr.delete(token);showToast('No se pudo abrir el escáner. Recarga Lucario.', 'info');}
+  }
+  chrome.runtime?.onMessage?.addListener((msg,sender,answer)=>{
+    if(msg?.action!=='shyrleyReceiveEquipmentOcr'||sender.id!==chrome.runtime.id)return false;
+    const entry=lcModes.pendingOcr.get(msg.token);lcModes.pendingOcr.delete(msg.token);
+    const f=entry?shyEnsureForm(entry.ticket):null;
+    if(!entry||entry.expires<Date.now()||entry.ticket!==lcCurrentTicket()||!entry.input.isConnected||entry.input.offsetParent===null||!lcCanEditFields(f)){answer({ok:false,status:'ticket_changed'});return false;}
+    const value=authIdentifier(msg.value);if(!value){answer({ok:false});return false;}
+    entry.input.value=msg.kind==='UA'&&entry.ua?'UA: '+value:msg.kind==='MAC'?(formattedCableMac(value)||value):value;
+    entry.input.dispatchEvent(new Event('input',{bubbles:true}));
+    answer({ok:true});return false;
+  });
+  function lcPlanGroup(label) {
+    const m = String(label || '').trim().toUpperCase().match(/^EQUIPOS\s+(?:A\s+)?(RETIRAR|INSTALAR)$/);
+    return m ? m[1].toLowerCase() : '';
+  }
+  function lcPlanOmissions(f) {
+    const selected = Array.isArray(f.lcPlanOmitted) ? f.lcPlanOmitted : [];
+    return new Set(selected.filter(x=>x==='retirar'||x==='instalar'));
+  }
+  function lcPlanText(lines, entries, values, omit) {
+    const out=lines.slice();
+    const skip=new Set();
+    entries.forEach((e,i)=>{
+      if(e.optional && omit.has(e.optional)) {
+        skip.add(e.index);
+        if(e.index+1<lines.length && !lines[e.index+1].trim())skip.add(e.index+1);
+      } else if(values[i]) out[e.index]=e.label+':'+(e.equipment?'\n':' ')+values[i];
+    });
+    return out.filter((_,i)=>!skip.has(i)).join('\n');
+  }
+  function lcAssistModeRender(f) {
+    const root=document.getElementById('sy-template-assist'); if(!root)return;
+    const visible=lcCanEditFields(f);root.hidden=!visible;
+    const host=document.getElementById('sy-template-fields');
+    if(!visible){lcModes.rendered='';host.replaceChildren();return;}
+    const auto=tplDetect(f.ticketnum);
+    const wrap=document.getElementById('sy-template-fallback-wrap'), pick=document.getElementById('sy-template-fallback');
+    const needs=!auto||auto==='cintillo_?';
+    wrap.hidden=!needs;
+    if(needs){const signature=auto||'any';if(pick.dataset.group!==signature){
+      pick.dataset.group=signature;pick.replaceChildren(new Option('Selecciona una gestión…',''));
+      for(const item of TPL_DEFS.filter(x=>auto!=='cintillo_?'||x.key.startsWith('cintillo_')))pick.add(new Option(item.label,item.key));
+    } if(document.activeElement!==pick)pick.value=f.lcLocalTemplate||'';}
+    if(!needs&&f.lcLocalTemplate){f.lcLocalTemplate=null;}
+    const mode=document.getElementById('sy-template-mode');
+    if(document.activeElement!==mode)mode.value=lcModes.mode;
+    const key=tplResolvedKey(f);
+    const fieldsOn=Boolean(key&&lcModes.mode==='fields');host.hidden=!fieldsOn;
+    const signature=String(f.ticketnum)+'|'+key+'|'+lcModes.mode;
+    if(lcModes.rendered===signature)return;
+    lcModes.rendered=signature;host.replaceChildren();lcModes.entries=[];
+    if(!fieldsOn)return;
+    const optionalGroups=new Map(), omitted=key==='plan'?lcPlanOmissions(f):new Set();
+    const restore=document.createElement('div');restore.className='sy-plan-restore';restore.hidden=true;
+    const activeForm=()=>lcCurrentTicket()===String(f.ticketnum)&&lcModes.rendered===signature&&lcCanEditFields(f);
+    function syncPlanGroups(){
+      for(const [name,g] of optionalGroups){g.group.hidden=omitted.has(name);g.add.hidden=!g.group.hidden;}
+      restore.hidden=![...optionalGroups.values()].some(g=>!g.add.hidden);
+    }
+    function togglePlanGroup(name,hide){
+      if(!activeForm()||key!=='plan'||!optionalGroups.has(name)) return;
+      if(hide)omitted.add(name);else omitted.delete(name);
+      f.lcPlanOmitted=[...omitted];f.updated=Date.now();shySave();syncPlanGroups();
+      lcRenderToaEquipment(lcToa.sot,lcToa.result,lcToa.busy);
+      const g=optionalGroups.get(name);
+      if(hide)g.add.focus();else g.group.querySelector('input')?.focus();
+    }
+    const base=tplBuild(key,f.ticketnum,tplGetName(),key.startsWith('pext_ftth_')||key==='mantto'?tplCollectText(f.ticketnum):'');
+    const lines=base.split('\n'); const localDraft=f.lcFieldDrafts?.[key]||{};
+    const catalog=lcModes.catalog;
+    lines.forEach((line,index)=>{
+      const parts=line.match(/^([^:]{2,45}):\s*(.*)$/);
+      if(!parts||/^(?:N\. TICKET|TICKET|REALIZADO POR|ESTADO|CONFORMIDAD)$/i.test(parts[1]))return;
+      const label=parts[1], equipment=/^EQUIPOS?\b/i.test(label);
+      if(equipment&&catalog){
+        const group=document.createElement('fieldset');group.className='sy-tpl-equipment-group';
+        const legend=document.createElement('legend');legend.textContent=label;group.append(legend);
+        const optional=key==='plan'?lcPlanGroup(label):'';
+        if(optional){
+          group.id='sy-plan-group-'+optional;
+          const hide=document.createElement('button');hide.type='button';hide.className='sy-plan-hide';hide.textContent='Quitar sección';
+          hide.setAttribute('aria-label','Quitar equipos a '+optional);
+          hide.onclick=()=>togglePlanGroup(optional,true);group.append(hide);
+          const add=document.createElement('button');add.type='button';add.className='sy-plan-add';add.textContent='+ Equipos a '+optional;
+          add.setAttribute('aria-controls',group.id);add.onclick=()=>togglePlanGroup(optional,false);
+          restore.append(add);optionalGroups.set(optional,{group,add});
+        }
+        const box=document.createElement('div');box.id='sy-tpl-gear-'+index+(/retirar/i.test(label)?'-remove':'');
+        box.dataset.addLabel=/retirar/i.test(label)?'+ Agregar retiro':/instalar/i.test(label)?'+ Agregar instalación':'+ Agregar equipo';group.append(box);host.append(group);
+        const list=authEquipmentList(box,catalog,true);list.reset();
+        const rows=()=>[...box.querySelectorAll('.sy-auth-equipment-row')];
+        const history=Array.isArray(localDraft[index])?localDraft[index]:[];
+        for(let j=1;j<history.length;j++)box.querySelector('.sy-auth-equipment-add').click();
+        history.forEach((v,i)=>{const row=rows()[i];if(!row)return;const [sn,ua,type,model]=row.children;sn.value=v[0];sn.dispatchEvent(new Event('input'));type.value=v[2];type.dispatchEvent(new Event('change'));ua.value=v[1];model.value=v[3];});
+        const state=()=>rows().map(row=>[...row.children].slice(0,4).map(el=>el.value));
+        const prepare=(types)=>{
+          if(!activeForm()||group.hidden||lcToaRowsOccupied({state}))return;
+          for(let j=1;j<types.length;j++)box.querySelector('.sy-auth-equipment-add').click();
+          const r=rows();
+          types.forEach((type,i)=>{
+            const sel=r[i]?.children[2];
+            if(sel&&type&&[...sel.options].some(o=>o.value===type)){sel.value=type;sel.dispatchEvent(new Event('change',{bubbles:true}));}
+          });
+          persist();
+        };
+        lcModes.entries.push({index,label,equipment:true,optional,state,group,prepare,get:()=>list.read(true),validate:()=>list.read()});
+        return;
+      }
+      const row=document.createElement('div');row.className='sy-template-field';
+      const title=document.createElement('label');const field=document.createElement('input');field.className='sy-auth-input';field.id='sy-fill-'+index;field.autocomplete='off';field.value=typeof localDraft[index]==='string'?localDraft[index]:parts[2];
+      title.htmlFor=field.id;title.textContent=label;row.append(title,field);host.append(row);
+      if(/SERIE|MAC|\bONT\b|\bUA\b/i.test(label)){
+        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';
+        scan.onclick=()=>lcOpenOcr(field,/mac/i.test(label)?'MAC':/\bua\b/i.test(label)?'UA':'Serie');row.append(scan);
+      }
+      lcModes.entries.push({index,label,state:()=>field.value,get:()=>field.value.trim()});
+    });
+    const persist=()=>{
+      if(lcCurrentTicket()!==String(f.ticketnum)||lcModes.rendered!==signature)return;
+      f.lcFieldDrafts||={}; f.lcFieldDrafts[key]=Object.fromEntries(lcModes.entries.map(e=>[e.index,e.state()]));
+    };
+    const persistAndUpdate=()=>{persist();lcRenderToaEquipment(lcToa.sot,lcToa.result,lcToa.busy);};
+    host.oninput=persistAndUpdate;host.onchange=persistAndUpdate;host.onclick=()=>queueMicrotask(persistAndUpdate);
+    for(const ev of ['keydown','keyup','keypress'])host['on'+ev]=e=>e.stopPropagation();
+    if(optionalGroups.size){host.append(restore);syncPlanGroups();}
+    const apply=document.createElement('button');apply.type='button';apply.className='shy-btn sy-tpl-apply';apply.textContent='Aplicar campos a la plantilla';
+    apply.onclick=()=>{
+      if(lcCurrentTicket()!==String(f.ticketnum)||!lcCanEditFields(f)||tplResolvedKey(f)!==key)return;
+      const values=[];
+      for(const e of lcModes.entries){
+        if(e.optional&&omitted.has(e.optional)){values.push('');continue;}
+        const v=e.equipment&&e.state().some(r=>r.some(Boolean))?e.validate():e.get();
+        if(e.equipment&&e.state().some(r=>r.some(Boolean))&&!v)return;
+        values.push(v);
+      }
+      if(f.obsEdited&&String(f.obs||'').trim()&&!window.confirm('¿Reemplazar el texto editado por esta plantilla?'))return;
+      const obs=document.getElementById('shy-obs');obs.value=lcPlanText(lines,lcModes.entries,values,omitted);obs.dispatchEvent(new Event('input',{bubbles:true}));
+      showToast('Plantilla completada. No se ha enviado.', 'info');
+    };host.append(apply);
+  }
+  function lcInitTools() {
+    const id=(x)=>document.getElementById(x);
+    const locate=()=>{const key=lcCurrentTicket();return key?shyEnsureForm(key):null;};
+    id('sy-template-mode').onchange=e=>{lcModes.mode=e.target.value==='fields'?'fields':'simple';shyRender();};
+    id('sy-toa-equipment-prepare').onclick=lcPrepareFromToa;
+    id('sy-template-fallback').onchange=e=>{
+      const f=locate();if(!lcCanEditFields(f))return;
+      const auto=tplDetect(f.ticketnum);if(auto&&auto!=='cintillo_?')return;
+      const old=f.lcLocalTemplate||'';
+      if(f.obsEdited&&String(f.obs||'').trim()&&!window.confirm('¿Cambiar la gestión y reemplazar el texto editado?')){e.target.value=old;return;}
+      if(e.target.value){f.obsEdited=false;f.obsAuto=true;}
+      else if(f.obsAuto&&!f.obsEdited){f.obs='';f.obsDirty=true;shySaveDraft(f);}
+      f.lcLocalTemplate=e.target.value||null;f.updated=Date.now();shySave();shyRender();
+    };
+    const panel=id('sy-sac-panel'), toggle=id('sy-sac-toggle'), serial=id('sy-sac-serial'), filter=id('sy-sac-filter'), submit=id('sy-sac-search');
+    let rows=[], sequence=0, position=null, drag=null;
+    const sacStatus=(message,state='idle')=>{panel.dataset.status=state;lcShowStatus('sy-sac-status',message);};
+    const place=(x,y)=>{
+      const maxX=Math.max(4,innerWidth-panel.offsetWidth-4),maxY=Math.max(4,innerHeight-panel.offsetHeight-4);
+      position={x:Math.min(maxX,Math.max(4,x)),y:Math.min(maxY,Math.max(4,y))};
+      panel.style.left=position.x+'px';panel.style.top=position.y+'px';
+    };
+    const reclamp=()=>{if(position&&panel.matches(':popover-open')&&!drag)place(position.x,position.y);};
+    const sacOrigin=id('sy-sac-origin');
+    id('sy-sac-save-origin').onclick=async()=>{
+      const r=await chrome.runtime.sendMessage({action:'shyrleySacSetup',origin:sacOrigin.value.trim()}).catch(()=>null);
+      if(r?.ok){sacOrigin.value=r.origin;sacStatus('Dirección guardada. Abre SAC y consulta una serie ONT.');}
+      else sacStatus('Ingresa la dirección web de tu SAC.','error');
+    };
+    sacOrigin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();id('sy-sac-save-origin').click();}};
+    const handle=id('sy-sac-handle');
+    handle.onpointerdown=e=>{
+      if(e.button!==0||!e.isPrimary||e.target.closest('button')||!position)return;
+      drag={id:e.pointerId,dx:e.clientX-position.x,dy:e.clientY-position.y};handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove=e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.dx,e.clientY-drag.dy);};
+    handle.onlostpointercapture=()=>{drag=null;reclamp();};
+    handle.onpointercancel=()=>{drag=null;reclamp();};
+    window.addEventListener('resize',reclamp,{passive:true});
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(reclamp).observe(panel);
+    const close=()=>{++sequence;drag=null;panel.hidePopover();toggle.setAttribute('aria-expanded','false');serial.value='';filter.value='';rows=[];paint();submit.disabled=false;sacStatus('Introduce una serie ONT.');toggle.focus();};
+    const paint=()=>{
+      const body=id('sy-sac-body'), q=shyNorm(filter.value);body.replaceChildren();
+      for(const r of rows.filter(x=>shyNorm([x.date,x.action,x.status].join(' ')).includes(q))){
+        const tr=body.insertRow();tr.insertCell().textContent=r.date||'—';tr.insertCell().textContent=r.action||'—';
+        const badge=document.createElement('span');badge.className='sy-sac-badge';badge.textContent=r.status||'—';
+        const value=shyNorm(r.status);
+        if(/error|fall|fail|rechaz/.test(value))badge.dataset.result='error';
+        else if(/success|exito|completad|activad|correcto/.test(value))badge.dataset.result='success';
+        tr.insertCell().append(badge);
+      }
+      id('sy-sac-table').hidden=!body.rows.length;
+      id('sy-sac-filter-wrap').hidden=!rows.length;
+      return body.rows.length;
+    };
+    toggle.onclick=()=>{
+      if(panel.matches(':popover-open')){close();return;}
+      if(isDisabledInThisTab)return;
+      panel.showPopover();
+      const a=(toggle.closest('.sy-tool-row') || toggle).getBoundingClientRect();
+      place(position?.x??a.left-panel.offsetWidth-8,position?.y??a.top);
+      toggle.setAttribute('aria-expanded','true');serial.focus();
+    };
+    id('sy-sac-close').onclick=close;panel.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}};
+    filter.oninput=()=>{const n=paint();if(rows.length)sacStatus(n?n+' de '+rows.length+' registros':'Ningún registro coincide con el filtro.',n?'ready':'empty');};
+    panel.onsubmit=async e=>{
+      e.preventDefault();if(submit.disabled||isDisabledInThisTab)return;
+      const value=authIdentifier(serial.value);
+      rows=[];filter.value='';paint();
+      if(!/^(?:[A-Z][A-Z0-9]{9,19}|(?:48575443|5A544547)[A-F0-9]{6,12})$/.test(value)||/^[A-F0-9]{12}$/.test(value)){sacStatus('Ingresa una serie ONT válida, no una MAC.','error');return;}
+      serial.value=value;submit.disabled=true;const q=++sequence;sacStatus('Consultando historial…','loading');
+      const response=await chrome.runtime.sendMessage({action:'shyrleySacLookup',serial:value}).catch(()=>null);
+      if(q!==sequence)return;submit.disabled=false;
+      if(!response?.ok){sacStatus(({not_configured:'Configura la dirección de SAC por primera vez.',no_tab:'Abre SAC e inicia sesión en otra pestaña de Edge.',auth:'La sesión de SAC no está activa.',unexpected:'No encontré una tabla de historial reconocible en SAC.'})[response?.status]||'No se pudo consultar SAC en esta sesión.','error');return;}
+      rows=Array.isArray(response.rows)?response.rows:[];paint();sacStatus(rows.length?rows.length+' registros · hasta 25 resultados':'Sin registros para esa serie.',rows.length?'ready':'empty');
+    };
   }
 
   initUI();
