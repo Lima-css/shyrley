@@ -37,9 +37,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!currentTabId) return;
 
     chrome.tabs.sendMessage(currentTabId, { type: 'SET_TAB_STATUS', active }, (res) => {
-      if (res?.profileRequired) {
+      if (res?.profileLoading) {
         updateUI(false);
-        hintText.innerText = 'Abre Laraigo y completa el formulario en la esquina derecha.';
+        hintText.innerText = 'Shyrley está cargando el perfil en Laraigo. Intenta en un momento.';
         return;
       }
       if (chrome.runtime.lastError || !res) {
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.tabs.sendMessage(currentTabId, { type: 'GET_TAB_STATUS' }, (res) => {
       if (!chrome.runtime.lastError && res && typeof res.active === 'boolean') {
         updateUI(res.active);
-        if (res.profileRequired) hintText.innerText = 'Abre Laraigo y completa el formulario en la esquina derecha.';
+        if (res.profileLoading) hintText.innerText = 'Shyrley está cargando el perfil en Laraigo. Intenta en un momento.';
       } else if (chrome.scripting) {
         chrome.scripting.executeScript({
           target: { tabId: currentTabId },

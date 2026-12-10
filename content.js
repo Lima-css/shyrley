@@ -21,11 +21,11 @@
 (function () {
   'use strict';
 
-  if (window.__shyrleyAdvisorBoot === '4.3.2') return;
-  window.__shyrleyAdvisorBoot = '4.3.2';
+  if (window.__shyrleyAdvisorBoot === '4.3.3') return;
+  window.__shyrleyAdvisorBoot = '4.3.3';
   const { key: PROFILE_KEY, normalize: normalizeAdvisorProfile } = ShyrleyAdvisorProfile;
   let advisorProfile = null;
-  let startingFromSetup = false;
+  const DEFAULT_ADVISOR_PROFILE = Object.freeze(normalizeAdvisorProfile("EDUARDO LIMA", "E758940"));
 
   // ==========================================================================
   // BLOQUE 1: CONSTANTES GENERALES Y DICCIONARIO DE SUBMOTIVOS
@@ -88,7 +88,7 @@
   // ==========================================================================
   // BLOQUE 2: ESTADO INDEPENDIENTE POR PESTAÑA
   // ==========================================================================
-  let isDisabledInThisTab = true; // Sin perfil no se atienden tickets.
+  let isDisabledInThisTab = true; // Esperar la carga del perfil, incluidas las preferencias guardadas.
   let isMinimizedToCube = localStorage.getItem('shyrley_minimized') === 'true';
   let manualObserver = null;
   let inboxArrivalObserver = null;
@@ -2984,6 +2984,7 @@
     const miniPill = document.getElementById('shyrley-disabled-pill');
 
     if (disabled) {
+      lcStopOcr();
       stopScannerIfRunning();
       if (manualObserver) manualObserver.disconnect();
       if (mainWidget) mainWidget.style.display = 'none';
@@ -3010,13 +3011,13 @@
           active: !isDisabledInThisTab,
           scanning: isScanningQueue,
           minimized: isMinimizedToCube,
-          profileRequired: !advisorProfile
+          profileLoading: !advisorProfile
         });
         return true;
       }
       if (message.type === 'SET_TAB_STATUS') {
         if (!advisorProfile) {
-          sendResponse({ active: false, scanning: false, profileRequired: true });
+          sendResponse({ active: false, scanning: false, profileLoading: true });
           return true;
         }
         const shouldBeActive = Boolean(message.active);
@@ -5076,10 +5077,10 @@
   }
 
   function initUI() {
-    if (window.__shyrleyContentRuntimeVersion === '4.3.2-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
+    if (window.__shyrleyContentRuntimeVersion === '4.3.3-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
       return;
     }
-    window.__shyrleyContentRuntimeVersion = '4.3.2-shyrley-isolated';
+    window.__shyrleyContentRuntimeVersion = '4.3.3-shyrley-isolated';
 
     const oldContainer = document.getElementById('shyrley-copilot-container');
     if (oldContainer) oldContainer.remove();
@@ -5426,7 +5427,10 @@
   }
 
   // Plantillas: una sola resolución de gestión para ambos modos.
-  const lcModes = { mode:'simple', rendered:'', entries:[], pendingOcr:new Map() };
+  const lcModes = { mode:'simple', rendered:'', entries:[] };
+  let lcOcrJob = null;
+  const lcOcrTypes = ['Serie', 'MAC', 'UA', 'equipo'];
+  const LC_OCR_MAX = 12 * 1024 * 1024;
   function lcCurrentTicket() { return String(reduxSelectedTicketNum || getCurrentTicketNumber() || ''); }
   function lcRefineTemplate(key, servicio, sub, context) {
     const unavailable=/^(?:fuera de toa|no disponible|sin datos|desconocido|n\/a|[-—]+)$/.test(servicio);
@@ -5464,24 +5468,179 @@
   function lcShowStatus(id,message){
     const el=document.getElementById(id);if(el)el.textContent=message;
   }
-  async function lcOpenOcr(input,kind,ua){
-    const ticket=lcCurrentTicket();if(!ticket||!input?.isConnected)return;
-    for(const [id,v] of lcModes.pendingOcr)if(v.expires<Date.now()||!v.input.isConnected)lcModes.pendingOcr.delete(id);
-    const token=crypto.randomUUID();
-    lcModes.pendingOcr.set(token,{input,ua,ticket,expires:Date.now()+15*60*1000});
-    const result=await chrome.runtime.sendMessage({action:'shyrleyOpenEquipmentOcr',token,kind}).catch(()=>null);
-    if(!result?.ok){lcModes.pendingOcr.delete(token);showToast('No se pudo abrir el escáner. Recarga Lucario.', 'info');}
+  function lcStopOcr(job = lcOcrJob, message = '') {
+    if (!job || job !== lcOcrJob) return;
+    lcOcrJob = null;
+    job.watch?.abort();
+    job.banner?.remove();
+    job.highlight?.classList.remove('sy-ocr-photo-highlight');
+    job.port?.close();
+    job.dialog?.remove();
+    clearTimeout(job.frameTimeout);
+    clearInterval(job.ticketWatch);
+    if (message) showToast(message, 'info');
   }
-  chrome.runtime?.onMessage?.addListener((msg,sender,answer)=>{
-    if(msg?.action!=='shyrleyReceiveEquipmentOcr'||sender.id!==chrome.runtime.id)return false;
-    const entry=lcModes.pendingOcr.get(msg.token);lcModes.pendingOcr.delete(msg.token);
-    const f=entry?shyEnsureForm(entry.ticket):null;
-    if(!entry||entry.expires<Date.now()||entry.ticket!==lcCurrentTicket()||!entry.input.isConnected||entry.input.offsetParent===null||!lcCanEditFields(f)){answer({ok:false,status:'ticket_changed'});return false;}
-    const value=authIdentifier(msg.value);if(!value){answer({ok:false});return false;}
-    entry.input.value=msg.kind==='UA'&&entry.ua?'UA: '+value:msg.kind==='MAC'?(formattedCableMac(value)||value):value;
-    entry.input.dispatchEvent(new Event('input',{bubbles:true}));
-    answer({ok:true});return false;
-  });
+
+  function lcOcrCurrent(job) {
+    if (lcOcrJob !== job || job.ticket !== lcCurrentTicket() ||
+        !job.input.isConnected || job.input.offsetParent === null) return false;
+    return lcCanEditFields(shyEnsureForm(job.ticket));
+  }
+
+  function lcOcrPhotoAt(event, root) {
+    if (!root?.isConnected || !root.contains(event.target)) return null;
+    const points = document.elementsFromPoint(event.clientX, event.clientY);
+    for (const img of points) {
+      if (img.tagName !== 'IMG' || !root.contains(img) || isElementInOurOverlay(img) ||
+          img.closest('.MuiAvatar-root, [class*="avatar" i]')) continue;
+      const rect = img.getBoundingClientRect();
+      if (rect.width < 45 || rect.height < 45) continue;
+      const src = img.currentSrc || img.src;
+      if (!src) continue;
+      try {
+        if (!/avatar|emoji|logo|profile|favicon|\.svg(?:[?#]|$)/i.test(new URL(src, location.href).pathname.slice(0, 250))) return img;
+      } catch { /* Ignorar recursos que no son fotos navegables. */ }
+    }
+    return null;
+  }
+
+  async function lcOcrPhotoBlob(img, signal) {
+    const source = new URL(img.currentSrc || img.src, location.href);
+    const allowed = /^(?:image\/(?:jpeg|png|webp|bmp|gif|avif)|application\/octet-stream)$/i;
+    if (!['https:', 'blob:', 'data:'].includes(source.protocol) &&
+        !(source.protocol === 'http:' && source.origin === location.origin && chrome.runtime.id === 'shyrley-sim-local')) return null;
+    try {
+      if (img.complete && img.naturalWidth && img.naturalHeight) {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob?.size && blob.size <= LC_OCR_MAX) return blob;
+      }
+    } catch { /* Las imágenes sin CORS requieren la ruta de lectura autorizada. */ }
+    if (signal.aborted) return null;
+    if (source.protocol !== 'https:' || chrome.runtime.id === 'shyrley-sim-local') return null;
+    try {
+      const result = await chrome.runtime.sendMessage({ action: 'shyrleyReadOcrPhoto', url: source.href });
+      if (signal.aborted || !result?.ok || !allowed.test(result.mime) || typeof result.base64 !== 'string' ||
+          result.base64.length > Math.ceil(LC_OCR_MAX / 3) * 4) return null;
+      const decoded = atob(result.base64);
+      return new Blob([Uint8Array.from(decoded, c => c.charCodeAt(0))], { type: result.mime });
+    } catch { return null; }
+  }
+
+  function lcShowOcrFrame(job, photo) {
+    const src = new URL(getAssetUrl('ocr/scan.html'), location.href);
+    const frameOrigin = src.protocol === 'chrome-extension:' ? `chrome-extension://${src.host}` : src.origin;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'sy-ocr-dialog';
+    dialog.setAttribute('aria-label', 'Escanear foto de equipo');
+    const bar = document.createElement('div');
+    bar.className = 'sy-ocr-host-bar';
+    const title = document.createElement('strong');
+    title.textContent = 'Foto del chat · Escanear equipo';
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = 'Cerrar';
+    close.onclick = () => lcStopOcr(job);
+    bar.append(title, close);
+    const frame = document.createElement('iframe');
+    frame.title = 'Vista previa y lectura de la etiqueta';
+    frame.src = src.href;
+    dialog.append(bar, frame);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); lcStopOcr(job); });
+    job.dialog = dialog;
+    const channel = new MessageChannel();
+    job.port = channel.port1;
+    channel.port1.onmessage = ({ data }) => {
+      if (!lcOcrCurrent(job)) { lcStopOcr(job, 'El ticket o el campo cambió.'); return; }
+      if (data?.type === 'ready') { clearTimeout(job.frameTimeout); return; }
+      if (data?.type === 'close') { lcStopOcr(job); return; }
+      if (data?.type !== 'apply' || !['Serie', 'MAC', 'UA'].includes(data.kind) ||
+          (job.kind !== 'equipo' && job.kind !== data.kind) || (data.kind === 'UA' && !job.ua && job.kind !== 'UA') ||
+          typeof data.value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(data.value)) return;
+      const value = authIdentifier(data.value);
+      const chosen = data.kind === 'MAC' ? formattedCableMac(value) : data.kind === 'UA' && job.ua ? 'UA: ' + value : value;
+      if (!value || !chosen) return;
+      job.input.value = chosen;
+      job.input.dispatchEvent(new Event('input', { bubbles: true }));
+      lcStopOcr(job);
+    };
+    frame.addEventListener('load', () => {
+      if (!lcOcrCurrent(job)) { lcStopOcr(job); return; }
+      frame.contentWindow.postMessage({ type: 'SHYRLEY_SCAN_CHAT_PHOTO', photo, kind: job.kind, hasUa: Boolean(job.ua) },
+        frameOrigin, [channel.port2]);
+    }, { once: true });
+    job.frameTimeout = setTimeout(() => lcStopOcr(job, 'No se pudo abrir el lector de la foto en Laraigo.'), 10000);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function lcOpenOcr(input, kind, ua) {
+    lcStopOcr();
+    const ticket = lcCurrentTicket();
+    if (!ticket || !input?.isConnected || !lcOcrTypes.includes(kind)) return;
+    if (chrome.runtime.id === 'shyrley-sim-local' && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+      showToast('Para escanear en el simulador, ábrelo por localhost.', 'info'); return;
+    }
+    const root = findChatMessagesScrollContainer();
+    if (!root) { showToast('Abre un chat con fotos de equipo para escanear.', 'info'); return; }
+    const job = { ticket, input, kind, ua, watch: new AbortController(), selecting: true };
+    lcOcrJob = job;
+    const { signal } = job.watch;
+    const banner = document.createElement('div');
+    banner.id = 'sy-ocr-pick';
+    const hint = document.createElement('span');
+    hint.setAttribute('role', 'status');
+    hint.textContent = 'Haz clic en una foto del chat para escanearla.';
+    const cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.textContent = 'Cancelar';
+    cancel.onclick = () => lcStopOcr(job);
+    banner.append(hint, cancel);
+    document.body.append(banner);
+    job.banner = banner;
+    job.ticketWatch = setInterval(() => {
+      if (!lcOcrCurrent(job)) lcStopOcr(job);
+    }, 350);
+    document.addEventListener('pointermove', event => {
+      if (!job.selecting) return;
+      const photo = lcOcrPhotoAt(event, root);
+      if (photo === job.highlight) return;
+      job.highlight?.classList.remove('sy-ocr-photo-highlight');
+      job.highlight = photo;
+      photo?.classList.add('sy-ocr-photo-highlight');
+    }, { capture: true, signal });
+    window.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      lcStopOcr(job);
+    }, { capture: true, signal });
+    document.addEventListener('click', async event => {
+      if (!job.selecting || !event.isTrusted) return;
+      const img = lcOcrPhotoAt(event, root);
+      if (!img) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!lcOcrCurrent(job)) { lcStopOcr(job); return; }
+      job.selecting = false;
+      job.highlight?.classList.remove('sy-ocr-photo-highlight');
+      hint.textContent = 'Preparando la foto seleccionada…';
+      try {
+        const photo = await lcOcrPhotoBlob(img, signal);
+        if (!lcOcrCurrent(job)) return;
+        if (!photo) {
+          job.selecting = true;
+          hint.textContent = 'No pude leer esa foto. Prueba con otra del mismo chat.';
+          return;
+        }
+        banner.remove();
+        lcShowOcrFrame(job, photo);
+      } catch {
+        lcStopOcr(job, 'No se pudo leer la foto del chat.');
+      }
+    }, { capture: true, signal });
+  }
+
   function lcPlanGroup(label) {
     const m = String(label || '').trim().toUpperCase().match(/^EQUIPOS\s+(?:A\s+)?(RETIRAR|INSTALAR)$/);
     return m ? m[1].toLowerCase() : '';
@@ -5735,19 +5894,7 @@
     if (!first && advisorProfile.name === profile.name && advisorProfile.account === profile.account) return;
     advisorProfile = profile;
     if (first) {
-      document.getElementById('sy-advisor-setup-prompt')?.remove();
-      if (startingFromSetup) {
-        // El botón Guardar e ingresar deja Shyrley activo y desplegado en esta pestaña.
-        isDisabledInThisTab = false;
-        isMinimizedToCube = false;
-        startingFromSetup = false;
-        try {
-          sessionStorage.setItem('shyrley_tab_disabled', 'false');
-          localStorage.setItem('shyrley_minimized', 'false');
-        } catch {}
-      } else {
-        isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
-      }
+      isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
       isScanningQueue = !isDisabledInThisTab;
       initUI();
       return;
@@ -5757,58 +5904,6 @@
     authUpdatePreview();
     authRefreshCounters();
     tplKickSoon();
-  }
-
-  function showAdvisorSetupPrompt() {
-    if (advisorProfile || document.getElementById('sy-advisor-setup-prompt')) return;
-    const form = document.createElement('form');
-    form.id = 'sy-advisor-setup-prompt';
-    form.setAttribute('aria-labelledby', 'sy-setup-title');
-    form.innerHTML = `
-      <div class="sy-setup-brand">Shyrley</div>
-      <h2 id="sy-setup-title">Configura tu perfil</h2>
-      <p class="sy-setup-intro">Ingresa tu nombre y código de cuenta E.</p>
-      <label for="sy-setup-name">Nombre del asesor</label>
-      <input id="sy-setup-name" type="text" maxlength="60" autocomplete="off" required>
-      <label for="sy-setup-account">Código de cuenta E</label>
-      <input id="sy-setup-account" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Empieza con E" required>
-      <button id="sy-setup-save" type="submit">Guardar e ingresar</button>
-      <p id="sy-setup-status" role="status" aria-live="polite" hidden></p>`;
-    const name = form.querySelector('#sy-setup-name');
-    const account = form.querySelector('#sy-setup-account');
-    const save = form.querySelector('#sy-setup-save');
-    const status = form.querySelector('#sy-setup-status');
-
-    // No capturar el foco al abrir: Laraigo sigue utilizable.
-    for (const type of ['keydown', 'keyup', 'keypress']) {
-      form.addEventListener(type, (event) => event.stopPropagation());
-    }
-    form.addEventListener('input', () => { status.hidden = true; });
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (save.disabled || advisorProfile) return;
-      const profile = normalizeAdvisorProfile(name.value, account.value);
-      if (!profile) {
-        status.textContent = 'Ingresa tu nombre y un código de cuenta E válido, sin espacios ni símbolos.';
-        status.hidden = false;
-        return;
-      }
-      save.disabled = true;
-      status.hidden = true;
-      startingFromSetup = true;
-      try {
-        await chrome.storage.local.set({ [PROFILE_KEY]: profile });
-        useAdvisorProfile(profile);
-      } catch {
-        startingFromSetup = false;
-        status.textContent = 'No se pudo guardar el perfil. Intenta nuevamente.';
-        status.hidden = false;
-      } finally {
-        save.disabled = false;
-      }
-    });
-    document.body.appendChild(form);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -5831,8 +5926,8 @@
         if (!advisorProfile) useAdvisorProfile(legacy);
         return;
       }
-    } catch { /* El enlace de configuración permanece disponible. */ }
-    showAdvisorSetupPrompt();
+    } catch { /* Si el almacenamiento no está disponible, usar el perfil base. */ }
+    if (!advisorProfile) useAdvisorProfile(DEFAULT_ADVISOR_PROFILE);
   })();
 
 })();

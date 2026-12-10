@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "🌸 SHYRLEY 💖",
-  "version": "4.3.2",
+  "version": "4.3.3",
   "description": "SHYRLEY V24 aislado de Autoreply: interfaz propia y protección contra respuestas automáticas simultáneas.",
   "permissions": [
     "storage",
@@ -80,9 +80,17 @@
       "matches": [
         "*://*.laraigo.com/*"
       ]
+    },
+    {
+      "resources": [
+        "ocr/scan.html"
+      ],
+      "matches": [
+        "https://*.laraigo.com/*"
+      ]
     }
   ],
-  "version_name": "4.3.2 · pruebas",
+  "version_name": "4.3.3 · pruebas",
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }

@@ -8,7 +8,6 @@ const lcLaraigo = sender => {
 };
 const lcSacPage = (u,origin) => {const v=lcWeb(u);return v && v.origin===origin && /^\/sac(?:\/|$)/i.test(v.pathname);};
 const lcOnt = s => /^(?:[A-Z][A-Z0-9]{9,19}|(?:48575443|5A544547)[A-F0-9]{6,12})$/.test(s)&&!/^[A-F0-9]{12}$/.test(s);
-const ocrKey=nonce=>'shyrley_ocr_'+nonce;
 async function lcRunAction(req,sender){
  if(req.action==='shyrleySacSetup'){
   if(!lcLaraigo(sender))return {ok:false,status:'invalid'};
@@ -53,33 +52,36 @@ async function lcRunAction(req,sender){
   }});
   return result?.result||{ok:false,status:'no_response'};
  }
- if(!/^[0-9a-f-]{36}$/.test(req.token||''))return {ok:false,status:'invalid'};
- const k=ocrKey(req.token);
- if(req.action==='shyrleyOpenEquipmentOcr'){
-  if(!lcLaraigo(sender)||!['Serie','MAC','UA','equipo'].includes(req.kind))return {ok:false,status:'invalid'};
-  const all=await chrome.storage.session.get(null);
-  for(const [key,v] of Object.entries(all))if(key.startsWith('shyrley_ocr_')&&v.expires<Date.now())await chrome.storage.session.remove(key);
-  const record={tab:sender.tab.id,origin:lcWeb(sender.tab.url).origin,expires:Date.now()+15*60*1000,kind:req.kind};
-  await chrome.storage.session.set({[k]:record});
-  await chrome.tabs.create({url:chrome.runtime.getURL('ocr/scan.html')+'#'+req.token+'|'+encodeURIComponent(req.kind),openerTabId:sender.tab.id});
-  return {ok:true};
+ if(req.action==='shyrleyReadOcrPhoto'){
+  if(!lcLaraigo(sender)||typeof req.url!=='string'||req.url.length>4096)return {ok:false};
+  const url=lcWeb(req.url), origin=lcWeb(sender.tab.url).origin;
+  if(!url||url.protocol!=='https:'||url.username||url.password)return {ok:false};
+  const limit=12*1024*1024;
+  const response=await fetch(url,{credentials:url.origin===origin?'include':'omit',redirect:'error',
+    referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const mime=String(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+  if(!response.ok||!response.body||!['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/avif','application/octet-stream'].includes(mime)
+     ||Number(response.headers.get('Content-Length'))>limit)return {ok:false};
+  const reader=response.body.getReader(),chunks=[];
+  let total=0;
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    total+=value.byteLength;
+    if(total>limit){await reader.cancel();return {ok:false};}
+    chunks.push(value);
+   }
+  }finally{reader.releaseLock();}
+  if(!total)return {ok:false};
+  const binary=[];
+  for(const chunk of chunks)for(let n=0;n<chunk.length;n+=8192)binary.push(String.fromCharCode(...chunk.subarray(n,n+8192)));
+  return {ok:true,mime,base64:btoa(binary.join(''))};
  }
- const scanPage=chrome.runtime.getURL('ocr/scan.html');
- if(sender.url?.split('#')[0]!==scanPage || (sender.url.includes('#')&&!sender.url.startsWith(scanPage+'#'+req.token+'|')))return {ok:false,status:'invalid'};
- const entries=await chrome.storage.session.get(k), saved=entries[k];
- if(!saved||saved.expires<Date.now()||sender.tab?.openerTabId!==saved.tab)return {ok:false,status:'expired'};
- if(req.action==='shyrleyCancelEquipmentOcr'){await chrome.storage.session.remove(k);return {ok:true};}
- const value=String(req.value||''), kind=req.kind;
- if(!['Serie','MAC','UA'].includes(kind)|| (saved.kind!=='equipo'&&saved.kind!==kind) || !/^[A-Z0-9:-]{7,24}$/.test(value))return {ok:false,status:'invalid'};
- const tab=await chrome.tabs.get(saved.tab);
- if(lcWeb(tab.url)?.origin!==saved.origin)return {ok:false,status:'expired'};
- const answer=await chrome.tabs.sendMessage(saved.tab,{action:'shyrleyReceiveEquipmentOcr',token:req.token,value,kind},{frameId:0});
- await chrome.storage.session.remove(k);
- if(answer?.ok)await chrome.tabs.update(saved.tab,{active:true});
- return answer||{ok:false,status:'expired'};
+ return {ok:false,status:'invalid'};
 }
 chrome.runtime.onMessage.addListener((req,sender,respond)=>{
- if(!['shyrleySacLookup','shyrleyOpenEquipmentOcr','shyrleyApplyEquipmentOcr','shyrleyCancelEquipmentOcr','shyrleySacSetup'].includes(req?.action))return false;
+ if(!['shyrleySacLookup','shyrleyReadOcrPhoto','shyrleySacSetup'].includes(req?.action))return false;
  if(sender.id!==chrome.runtime.id)return false;
  lcRunAction(req,sender).then(respond).catch(()=>respond({ok:false,status:'no_response'}));
  return true;

@@ -35,7 +35,7 @@
       getURL: function (p) { return p; },
       sendMessage: function (m, cb) {
         if(m?.action==='shyrleySacSetup')return Promise.resolve({ok:true,origin:'http://localhost'});
-        if (m?.action === 'shyrleySacLookup' || m?.action === 'shyrleyOpenEquipmentOcr') {
+        if (m?.action === 'shyrleySacLookup') {
           const result = window.shyrleySimRuntime.request(m);
           if (cb) result.then(cb);
           return result;
