@@ -21,6 +21,11 @@
 (function () {
   'use strict';
 
+  if (window.__shyrleyAdvisorBoot === '4.3.1') return;
+  window.__shyrleyAdvisorBoot = '4.3.1';
+  const { key: PROFILE_KEY, normalize: normalizeAdvisorProfile } = ShyrleyAdvisorProfile;
+  let advisorProfile = null;
+
   // ==========================================================================
   // BLOQUE 1: CONSTANTES GENERALES Y DICCIONARIO DE SUBMOTIVOS
   // ==========================================================================
@@ -82,7 +87,7 @@
   // ==========================================================================
   // BLOQUE 2: ESTADO INDEPENDIENTE POR PESTAÑA
   // ==========================================================================
-  let isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
+  let isDisabledInThisTab = true; // Sin perfil no se atienden tickets.
   let isMinimizedToCube = localStorage.getItem('shyrley_minimized') === 'true';
   let manualObserver = null;
   let inboxArrivalObserver = null;
@@ -3003,11 +3008,16 @@
         sendResponse({
           active: !isDisabledInThisTab,
           scanning: isScanningQueue,
-          minimized: isMinimizedToCube
+          minimized: isMinimizedToCube,
+          profileRequired: !advisorProfile
         });
         return true;
       }
       if (message.type === 'SET_TAB_STATUS') {
+        if (!advisorProfile) {
+          sendResponse({ active: false, scanning: false, profileRequired: true });
+          return true;
+        }
         const shouldBeActive = Boolean(message.active);
         setTabDisabledState(!shouldBeActive);
         sendResponse({
@@ -3198,7 +3208,7 @@
     f.closureDrafts[f.motivo] = shySnapshot(f);
   }
   function lcRejectionTemplate(f) {
-    const name = (typeof tplGetName === 'function' ? tplGetName() : '') || TPL_DEFAULT_NAME;
+    const name = (typeof tplGetName === 'function' ? tplGetName() : '');
     return ['MESA MULTISKILL HITSS – RECHAZO', 'N. TICKET: ' + f.ticketnum,
       'MOTIVO: ' + (f.rejectionReason || ''), 'ESTADO: DENEGADO', 'REALIZADO POR: ' + name].join('\n');
   }
@@ -3877,7 +3887,6 @@
   // ==========================================================================
   const TPL_SUFFIX = ' - ADP MULTISKILL HITSS';
   const TPL_NAME_KEY = 'lc_asesor_name';
-  const TPL_DEFAULT_NAME = 'EDUARDO LIMA';
 
   const TPL_DEFS = [
     { key: 'activacion',   label: 'Activación' },
@@ -4033,11 +4042,7 @@
   }
 
   function tplGetName() {
-    try {
-      const saved = localStorage.getItem(TPL_NAME_KEY);
-      if (saved !== null) return saved.trim();
-    } catch (e) { }
-    return TPL_DEFAULT_NAME;
+    return advisorProfile?.name || '';
   }
 
   // Las plantillas se eligen por el Submotivo del formato y, cuando corresponde,
@@ -4268,7 +4273,6 @@
   const AUTH_ADVISOR_KEY = 'lc_auth_advisor_id_v1';
   const AUTH_SEQUENCE_KEY = 'lc_auth_issued_v1'; // solo lectura para migración antigua
   const AUTH_DAILY_KEY = 'lc_auth_daily_counters_v2';
-  const AUTH_DEFAULT_ADVISOR = '';
   const AUTH_REASONS = [
     'EQUIPO CON DAÑO FISICO', 'EQUIPO NO REGISTRA',
     'EQUIPO CON INTERMITENCIA', 'EQUIPO NO ENGANCHA',
@@ -4330,8 +4334,7 @@
   }
 
   function authAdvisorId() {
-    const el = document.getElementById('sy-auth-advisor');
-    return String(el?.value || AUTH_DEFAULT_ADVISOR).trim().toUpperCase();
+    return advisorProfile?.account || '';
   }
 
   function authTodayPeru() {
@@ -4355,7 +4358,7 @@
     ];
     // Mantenimiento solo retira el equipo: no se solicita ni imprime instalación.
     if (!isMantto) lines.push('SN/MAC A INSTALAR:', installMac);
-    lines.push('MOTIVO: ' + reason, 'REALIZADO POR: ' + (tplGetName() || TPL_DEFAULT_NAME));
+    lines.push('MOTIVO: ' + reason, 'REALIZADO POR: ' + (tplGetName()));
     return lines.join('\n').toLocaleUpperCase('es-PE');
   }
 
@@ -4602,19 +4605,6 @@
 
   function authInit() {
     const get = (id) => document.getElementById(id);
-    const advisor = get('sy-auth-advisor');
-    if (advisor) {
-      try { advisor.value = localStorage.getItem(AUTH_ADVISOR_KEY) || AUTH_DEFAULT_ADVISOR; }
-      catch (e) { advisor.value = AUTH_DEFAULT_ADVISOR; }
-      advisor.addEventListener('input', () => {
-        advisor.value = advisor.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        try { localStorage.setItem(AUTH_ADVISOR_KEY, advisor.value); } catch (e) { }
-        authMigrateLegacy();
-        authUpdatePreview();
-        authRefreshCounters();
-      });
-      ['keydown', 'keyup', 'keypress'].forEach((ev) => advisor.addEventListener(ev, (e) => e.stopPropagation()));
-    }
     authMigrateLegacy();
     const counterPanel = get('sy-auth-counter-panel');
     get('sy-auth-counter-toggle')?.addEventListener('click', () => {
@@ -4861,14 +4851,7 @@
         tplKickSoon();
       });
     }
-    const nameInput = document.getElementById('sy-asesor');
-    if (nameInput) {
-      nameInput.value = tplGetName();
-      nameInput.addEventListener('input', () => {
-        try { localStorage.setItem(TPL_NAME_KEY, nameInput.value.trim()); } catch (e) { }
-      });
-      ['keydown', 'keyup', 'keypress'].forEach((ev) => nameInput.addEventListener(ev, (e) => e.stopPropagation()));
-    }
+
   }
 
   // Inicia (o reinicia) la cuenta de 3 minutos de un ticket
@@ -5092,10 +5075,10 @@
   }
 
   function initUI() {
-    if (window.__shyrleyContentRuntimeVersion === '4.2.1-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
+    if (window.__shyrleyContentRuntimeVersion === '4.3.1-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
       return;
     }
-    window.__shyrleyContentRuntimeVersion = '4.2.1-shyrley-isolated';
+    window.__shyrleyContentRuntimeVersion = '4.3.1-shyrley-isolated';
 
     const oldContainer = document.getElementById('shyrley-copilot-container');
     if (oldContainer) oldContainer.remove();
@@ -5185,14 +5168,18 @@
         <div class="sy-auth-counter-panel" id="sy-auth-counter-panel" style="display:none;">
           <div class="sy-auth-heading">Secuencia de autorización</div>
           <details class="sy-profile-editor"><summary>Editar perfil de asesor</summary>
-        <div class="sy-asesor-row">
-          <label class="sy-asesor-label" for="sy-asesor">Asesor</label>
-          <input id="sy-asesor" class="sy-asesor-input" type="text" maxlength="60" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="sy-auth-advisor-row">
-          <label class="sy-asesor-label" for="sy-auth-advisor">Cod. asesor</label>
-          <input id="sy-auth-advisor" class="sy-asesor-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Código de asesor">
-        </div>
+            <form id="sy-profile-form">
+              <div class="sy-asesor-row">
+                <label class="sy-asesor-label" for="sy-asesor">Nombre</label>
+                <input id="sy-asesor" class="sy-asesor-input" type="text" maxlength="60" autocomplete="off" required>
+              </div>
+              <div class="sy-auth-advisor-row">
+                <label class="sy-asesor-label" for="sy-auth-advisor">Cuenta E</label>
+                <input id="sy-auth-advisor" class="sy-asesor-input" type="text" maxlength="24" autocomplete="off" spellcheck="false" required>
+              </div>
+              <button type="submit" class="shy-btn shy-btn-send" id="sy-profile-save">Guardar perfil</button>
+              <p id="sy-profile-status" role="status" aria-live="polite" hidden></p>
+            </form>
           </details>
           <div class="sy-auth-next" id="sy-auth-counter-day"></div>
           <label class="shy-label" for="sy-auth-counter-used">Códigos usados hoy</label>
@@ -5337,6 +5324,7 @@
     `;
 
     document.body.appendChild(container);
+    initAdvisorEditor(container);
     shyInit();
 
     container.querySelector('#sy-toa-refresh')?.addEventListener('click', () => {
@@ -5700,6 +5688,101 @@
     };
   }
 
-  initUI();
+  function syncAdvisorEditor() {
+    const name = document.getElementById('sy-asesor');
+    const account = document.getElementById('sy-auth-advisor');
+    if (name && advisorProfile) name.value = advisorProfile.name;
+    if (account && advisorProfile) account.value = advisorProfile.account;
+  }
+
+  function initAdvisorEditor(container) {
+    const form = container.querySelector('#sy-profile-form');
+    const name = container.querySelector('#sy-asesor');
+    const account = container.querySelector('#sy-auth-advisor');
+    const save = container.querySelector('#sy-profile-save');
+    const status = container.querySelector('#sy-profile-status');
+    syncAdvisorEditor();
+    for (const event of ['keydown', 'keyup', 'keypress']) {
+      form.addEventListener(event, (e) => e.stopPropagation());
+    }
+    form.addEventListener('input', () => { status.hidden = true; });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      status.hidden = false;
+      const profile = normalizeAdvisorProfile(name.value, account.value);
+      if (!profile) {
+        status.textContent = 'Ingresa tu nombre y una cuenta E válida.';
+        return;
+      }
+      save.disabled = true;
+      try {
+        await chrome.storage.local.set({ [PROFILE_KEY]: profile });
+        useAdvisorProfile(profile);
+        status.textContent = 'Perfil guardado.';
+      } catch {
+        status.textContent = 'No se pudo guardar el perfil.';
+      } finally {
+        save.disabled = false;
+      }
+    });
+  }
+
+  function useAdvisorProfile(profile) {
+    if (!profile) return;
+    const first = !advisorProfile;
+    if (!first && advisorProfile.name === profile.name && advisorProfile.account === profile.account) return;
+    advisorProfile = profile;
+    if (first) {
+      document.getElementById('sy-advisor-setup-prompt')?.remove();
+      isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
+      isScanningQueue = !isDisabledInThisTab;
+      initUI();
+      return;
+    }
+    syncAdvisorEditor();
+    authMigrateLegacy();
+    authUpdatePreview();
+    authRefreshCounters();
+    tplKickSoon();
+  }
+
+  function showAdvisorSetupPrompt() {
+    if (advisorProfile || document.getElementById('sy-advisor-setup-prompt')) return;
+    const button = document.createElement('button');
+    button.id = 'sy-advisor-setup-prompt';
+    button.type = 'button';
+    button.className = 'shyrley-disabled-pill';
+    button.textContent = 'Configurar perfil de asesor';
+    button.style.display = 'flex';
+    button.addEventListener('click', () => {
+      chrome.runtime.sendMessage({ action: 'shyrleyOpenAdvisorSetup' }).catch(() => {});
+    });
+    document.body.appendChild(button);
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[PROFILE_KEY]) return;
+    const saved = changes[PROFILE_KEY].newValue;
+    useAdvisorProfile(normalizeAdvisorProfile(saved?.name, saved?.account));
+  });
+
+  (async () => {
+    try {
+      const data = await chrome.storage.local.get(PROFILE_KEY);
+      if (advisorProfile) return;
+      const saved = data[PROFILE_KEY];
+      const storedProfile = normalizeAdvisorProfile(saved?.name, saved?.account);
+      if (storedProfile) { useAdvisorProfile(storedProfile); return; }
+
+      const legacy = normalizeAdvisorProfile(localStorage.getItem(TPL_NAME_KEY), localStorage.getItem(AUTH_ADVISOR_KEY));
+      if (legacy) {
+        await chrome.storage.local.set({ [PROFILE_KEY]: legacy });
+        if (!advisorProfile) useAdvisorProfile(legacy);
+        return;
+      }
+    } catch { /* El enlace de configuración permanece disponible. */ }
+    showAdvisorSetupPrompt();
+  })();
 
 })();

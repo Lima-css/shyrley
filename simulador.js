@@ -27,6 +27,8 @@
     d.textContent = nowD().toLocaleTimeString('es-PE') + '  ' + txt;
     l.appendChild(d); l.scrollTop = l.scrollHeight;
   }
+  const simStore = { shyrley_advisor_profile_v1: { name: 'ASESOR DE PRUEBA', account: 'E000000' } };
+  const simStorageListeners = [];
   window.chrome = {
     runtime: {
       id: "shyrley-sim-local",
@@ -56,7 +58,25 @@
       },
       onMessage: { addListener: window.shyrleySimRuntime.subscribe, removeListener: window.shyrleySimRuntime.unsubscribe }
     },
-    storage: { local: { get: function (k, cb) { cb && cb({}); }, set: function () {} }, onChanged: { addListener: function () {} } }
+    storage: {
+      local: {
+        get(keys, cb) {
+          const result = Object.fromEntries([keys].flat().map((key) => [key, simStore[key]]));
+          if (cb) return cb(result);
+          return Promise.resolve(result);
+        },
+        set(values) {
+          const changes = {};
+          for (const [key, newValue] of Object.entries(values)) {
+            changes[key] = { oldValue: simStore[key], newValue };
+            simStore[key] = newValue;
+          }
+          simStorageListeners.forEach((fn) => fn(changes, 'local'));
+          return Promise.resolve();
+        }
+      },
+      onChanged: { addListener(fn) { simStorageListeners.push(fn); } }
+    }
   };
 
   // Motor TOA ficticio para probar sin sesiones ni peticiones reales.

@@ -37,6 +37,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!currentTabId) return;
 
     chrome.tabs.sendMessage(currentTabId, { type: 'SET_TAB_STATUS', active }, (res) => {
+      if (res?.profileRequired) {
+        updateUI(false);
+        hintText.innerText = 'Configura tu perfil de asesor para activar Shyrley.';
+        return;
+      }
       if (chrome.runtime.lastError || !res) {
         // Fallback por si la pestaña no se había recargado aún
         if (chrome.scripting) {
@@ -69,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.tabs.sendMessage(currentTabId, { type: 'GET_TAB_STATUS' }, (res) => {
       if (!chrome.runtime.lastError && res && typeof res.active === 'boolean') {
         updateUI(res.active);
+        if (res.profileRequired) hintText.innerText = 'Configura tu perfil de asesor para activar Shyrley.';
       } else if (chrome.scripting) {
         chrome.scripting.executeScript({
           target: { tabId: currentTabId },

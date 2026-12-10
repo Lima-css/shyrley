@@ -1,4 +1,4 @@
-importScripts("sac-bridge.js");
+importScripts("sac-bridge.js", "profile.js");
 // Background Service Worker:
 // 1. Descarga de imágenes sin bloqueo CORS para análisis en Canvas
 // 2. Notificaciones nativas de Windows (1 sola vez por Ticket) con enfoque de ventana al hacer clic
@@ -19,6 +19,13 @@ chrome.storage.local.get(["shyrley_notified_tickets"], (res) => {
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'shyrleyOpenAdvisorSetup') {
+    let trusted = false;
+    try { trusted = /\.laraigo\.com$/i.test(new URL(sender.tab.url).hostname); } catch {}
+    if (trusted) openAdvisorSetup();
+    sendResponse({ ok: trusted });
+    return false;
+  }
   // Consulta SOT: solamente Laraigo puede solicitarla y solo una pestaña TOA autorizada responde.
   if (request.action === 'shyrleyToaLookup') {
     const sot = String(request.sot || '');
@@ -160,7 +167,7 @@ function injectIntoExistingTabs() {
         () => {
           void chrome.runtime.lastError;
           chrome.scripting.executeScript(
-            { target: { tabId: tab.id }, files: ["content.js"] },
+            { target: { tabId: tab.id }, files: ["profile.js", "content.js"] },
             () => { void chrome.runtime.lastError; }
           );
         }
@@ -169,8 +176,22 @@ function injectIntoExistingTabs() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+function openAdvisorSetup() {
+  const url = chrome.runtime.getURL('setup.html');
+  chrome.tabs.query({}).then((tabs) => {
+    const existing = tabs.find((tab) => tab.url === url);
+    if (!existing) return chrome.tabs.create({ url });
+    return chrome.tabs.update(existing.id, { active: true });
+  }).catch(() => {});
+}
+
+chrome.runtime.onInstalled.addListener(({ reason }) => {
   injectIntoExistingTabs();
+  if (reason !== 'install') return;
+  const { key, normalize } = ShyrleyAdvisorProfile;
+  chrome.storage.local.get(key).then((data) => {
+    if (!normalize(data[key]?.name, data[key]?.account)) openAdvisorSetup();
+  }).catch(() => openAdvisorSetup());
 });
 
 chrome.runtime.onStartup.addListener(() => {

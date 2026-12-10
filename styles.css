@@ -1421,3 +1421,6 @@
 .sy-sac-badge{display:inline-block;padding:2px 4px;border-radius:7px;font-size:9px;font-weight:750;background:#fae4ef}
 .sy-sac-badge[data-result=success]{background:#e8f8ee;color:#24613e}
 .sy-sac-badge[data-result=error]{background:#ffe5ed;color:#a22c55}
+
+#sy-profile-form .shy-btn{margin-top:5px}
+#sy-profile-status{margin:4px 0 0;color:var(--sh-ink,#7b3350)}
