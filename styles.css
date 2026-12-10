@@ -1424,3 +1424,23 @@
 
 #sy-profile-form .shy-btn{margin-top:5px}
 #sy-profile-status{margin:4px 0 0;color:var(--sh-ink,#7b3350)}
+
+/* Primer uso: formulario independiente del panel, anclado al lado derecho. */
+#sy-advisor-setup-prompt {
+  position:fixed; right:16px; bottom:16px; z-index:2147483647;
+  display:grid; gap:8px; width:min(320px,calc(100vw - 32px)); max-height:calc(100vh - 32px);
+  overflow:auto; margin:0; padding:17px; box-sizing:border-box;
+  color:#542d41; background:#fff8fb; border:1px solid #e8aac1; border-radius:13px;
+  box-shadow:0 8px 24px #7939502e; font:14px/1.4 system-ui,sans-serif; text-align:left;
+}
+#sy-advisor-setup-prompt .sy-setup-brand {color:#8c315b;font-size:12px;font-weight:750}
+#sy-advisor-setup-prompt h2 {margin:0;font-size:18px;line-height:1.25;color:inherit}
+#sy-advisor-setup-prompt p {margin:0;color:inherit}
+#sy-advisor-setup-prompt label {font-weight:650}
+#sy-advisor-setup-prompt input,
+#sy-advisor-setup-prompt button {box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 10px;border-radius:8px;font:inherit}
+#sy-advisor-setup-prompt input {background:#fff;color:#542d41;border:1px solid #bd7d99}
+#sy-advisor-setup-prompt button {margin-top:3px;background:#953c64;color:#fff;border:0;cursor:pointer;font-weight:750}
+#sy-advisor-setup-prompt button:disabled {opacity:.65;cursor:wait}
+#sy-advisor-setup-prompt :focus-visible {outline:2px solid #8c315b;outline-offset:2px}
+#sy-setup-status {font-size:12px}

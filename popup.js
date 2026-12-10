@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.tabs.sendMessage(currentTabId, { type: 'SET_TAB_STATUS', active }, (res) => {
       if (res?.profileRequired) {
         updateUI(false);
-        hintText.innerText = 'Configura tu perfil de asesor para activar Shyrley.';
+        hintText.innerText = 'Abre Laraigo y completa el formulario en la esquina derecha.';
         return;
       }
       if (chrome.runtime.lastError || !res) {
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chrome.tabs.sendMessage(currentTabId, { type: 'GET_TAB_STATUS' }, (res) => {
       if (!chrome.runtime.lastError && res && typeof res.active === 'boolean') {
         updateUI(res.active);
-        if (res.profileRequired) hintText.innerText = 'Configura tu perfil de asesor para activar Shyrley.';
+        if (res.profileRequired) hintText.innerText = 'Abre Laraigo y completa el formulario en la esquina derecha.';
       } else if (chrome.scripting) {
         chrome.scripting.executeScript({
           target: { tabId: currentTabId },

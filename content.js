@@ -21,10 +21,11 @@
 (function () {
   'use strict';
 
-  if (window.__shyrleyAdvisorBoot === '4.3.1') return;
-  window.__shyrleyAdvisorBoot = '4.3.1';
+  if (window.__shyrleyAdvisorBoot === '4.3.2') return;
+  window.__shyrleyAdvisorBoot = '4.3.2';
   const { key: PROFILE_KEY, normalize: normalizeAdvisorProfile } = ShyrleyAdvisorProfile;
   let advisorProfile = null;
+  let startingFromSetup = false;
 
   // ==========================================================================
   // BLOQUE 1: CONSTANTES GENERALES Y DICCIONARIO DE SUBMOTIVOS
@@ -5075,10 +5076,10 @@
   }
 
   function initUI() {
-    if (window.__shyrleyContentRuntimeVersion === '4.3.1-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
+    if (window.__shyrleyContentRuntimeVersion === '4.3.2-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
       return;
     }
-    window.__shyrleyContentRuntimeVersion = '4.3.1-shyrley-isolated';
+    window.__shyrleyContentRuntimeVersion = '4.3.2-shyrley-isolated';
 
     const oldContainer = document.getElementById('shyrley-copilot-container');
     if (oldContainer) oldContainer.remove();
@@ -5735,7 +5736,18 @@
     advisorProfile = profile;
     if (first) {
       document.getElementById('sy-advisor-setup-prompt')?.remove();
-      isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
+      if (startingFromSetup) {
+        // El botón Guardar e ingresar deja Shyrley activo y desplegado en esta pestaña.
+        isDisabledInThisTab = false;
+        isMinimizedToCube = false;
+        startingFromSetup = false;
+        try {
+          sessionStorage.setItem('shyrley_tab_disabled', 'false');
+          localStorage.setItem('shyrley_minimized', 'false');
+        } catch {}
+      } else {
+        isDisabledInThisTab = sessionStorage.getItem('shyrley_tab_disabled') === 'true';
+      }
       isScanningQueue = !isDisabledInThisTab;
       initUI();
       return;
@@ -5749,16 +5761,54 @@
 
   function showAdvisorSetupPrompt() {
     if (advisorProfile || document.getElementById('sy-advisor-setup-prompt')) return;
-    const button = document.createElement('button');
-    button.id = 'sy-advisor-setup-prompt';
-    button.type = 'button';
-    button.className = 'shyrley-disabled-pill';
-    button.textContent = 'Configurar perfil de asesor';
-    button.style.display = 'flex';
-    button.addEventListener('click', () => {
-      chrome.runtime.sendMessage({ action: 'shyrleyOpenAdvisorSetup' }).catch(() => {});
+    const form = document.createElement('form');
+    form.id = 'sy-advisor-setup-prompt';
+    form.setAttribute('aria-labelledby', 'sy-setup-title');
+    form.innerHTML = `
+      <div class="sy-setup-brand">Shyrley</div>
+      <h2 id="sy-setup-title">Configura tu perfil</h2>
+      <p class="sy-setup-intro">Ingresa tu nombre y código de cuenta E.</p>
+      <label for="sy-setup-name">Nombre del asesor</label>
+      <input id="sy-setup-name" type="text" maxlength="60" autocomplete="off" required>
+      <label for="sy-setup-account">Código de cuenta E</label>
+      <input id="sy-setup-account" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Empieza con E" required>
+      <button id="sy-setup-save" type="submit">Guardar e ingresar</button>
+      <p id="sy-setup-status" role="status" aria-live="polite" hidden></p>`;
+    const name = form.querySelector('#sy-setup-name');
+    const account = form.querySelector('#sy-setup-account');
+    const save = form.querySelector('#sy-setup-save');
+    const status = form.querySelector('#sy-setup-status');
+
+    // No capturar el foco al abrir: Laraigo sigue utilizable.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      form.addEventListener(type, (event) => event.stopPropagation());
+    }
+    form.addEventListener('input', () => { status.hidden = true; });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (save.disabled || advisorProfile) return;
+      const profile = normalizeAdvisorProfile(name.value, account.value);
+      if (!profile) {
+        status.textContent = 'Ingresa tu nombre y un código de cuenta E válido, sin espacios ni símbolos.';
+        status.hidden = false;
+        return;
+      }
+      save.disabled = true;
+      status.hidden = true;
+      startingFromSetup = true;
+      try {
+        await chrome.storage.local.set({ [PROFILE_KEY]: profile });
+        useAdvisorProfile(profile);
+      } catch {
+        startingFromSetup = false;
+        status.textContent = 'No se pudo guardar el perfil. Intenta nuevamente.';
+        status.hidden = false;
+      } finally {
+        save.disabled = false;
+      }
     });
-    document.body.appendChild(button);
+    document.body.appendChild(form);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
