@@ -8,6 +8,22 @@ const lcLaraigo = sender => {
 };
 const lcSacPage = (u,origin) => {const v=lcWeb(u);return v && v.origin===origin && /^\/sac(?:\/|$)/i.test(v.pathname);};
 const lcOnt = s => /^(?:[A-Z][A-Z0-9]{9,19}|(?:48575443|5A544547)[A-F0-9]{6,12})$/.test(s)&&!/^[A-F0-9]{12}$/.test(s);
+let shyrleyOcrOpening = null;
+const SHYRLEY_OCR_PAGE = 'ocr/scan.html';
+async function shyrleyEnsureOcrDocument() {
+ const url=chrome.runtime.getURL(SHYRLEY_OCR_PAGE);
+ if(!shyrleyOcrOpening) {
+  shyrleyOcrOpening=(async()=>{
+   const contexts=typeof chrome.runtime.getContexts==='function'
+    ?await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[url]})
+    :(await clients.matchAll()).filter(client=>client.url===url);
+   if(!contexts.length)await chrome.offscreen.createDocument({
+    url:SHYRLEY_OCR_PAGE,reasons:['WORKERS'],justification:'Reconocer localmente una foto del ticket sin abrir una pestaña.'
+   });
+  })().finally(()=>{shyrleyOcrOpening=null;});
+ }
+ await shyrleyOcrOpening;
+}
 async function lcRunAction(req,sender){
  if(req.action==='shyrleySacSetup'){
   if(!lcLaraigo(sender))return {ok:false,status:'invalid'};
@@ -52,6 +68,16 @@ async function lcRunAction(req,sender){
   }});
   return result?.result||{ok:false,status:'no_response'};
  }
+ if(req.action==='shyrleyScanChatPhoto'){
+  if(!lcLaraigo(sender)||!['Serie','MAC','UA','equipo'].includes(req.kind)||
+     !['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/avif','application/octet-stream'].includes(req.mime)||
+     typeof req.base64!=='string'||!req.base64.length||req.base64.length>16*1024*1024||req.base64.length%4!==0||
+     !chrome.offscreen?.createDocument)return {ok:false};
+  await shyrleyEnsureOcrDocument();
+  return (await chrome.runtime.sendMessage({
+   action:'shyrleyLocalOcrEngine',mime:req.mime,base64:req.base64,kind:req.kind
+  }))||{ok:false};
+ }
  if(req.action==='shyrleyReadOcrPhoto'){
   if(!lcLaraigo(sender)||typeof req.url!=='string'||req.url.length>4096)return {ok:false};
   const url=lcWeb(req.url), origin=lcWeb(sender.tab.url).origin;
@@ -81,7 +107,7 @@ async function lcRunAction(req,sender){
  return {ok:false,status:'invalid'};
 }
 chrome.runtime.onMessage.addListener((req,sender,respond)=>{
- if(!['shyrleySacLookup','shyrleyReadOcrPhoto','shyrleySacSetup'].includes(req?.action))return false;
+ if(!['shyrleySacLookup','shyrleyReadOcrPhoto','shyrleyScanChatPhoto','shyrleySacSetup'].includes(req?.action))return false;
  if(sender.id!==chrome.runtime.id)return false;
  lcRunAction(req,sender).then(respond).catch(()=>respond({ok:false,status:'no_response'}));
  return true;

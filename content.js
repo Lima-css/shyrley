@@ -21,8 +21,8 @@
 (function () {
   'use strict';
 
-  if (window.__shyrleyAdvisorBoot === '4.3.3') return;
-  window.__shyrleyAdvisorBoot = '4.3.3';
+  if (window.__shyrleyAdvisorBoot === '4.3.4') return;
+  window.__shyrleyAdvisorBoot = '4.3.4';
   const { key: PROFILE_KEY, normalize: normalizeAdvisorProfile } = ShyrleyAdvisorProfile;
   let advisorProfile = null;
   const DEFAULT_ADVISOR_PROFILE = Object.freeze(normalizeAdvisorProfile("EDUARDO LIMA", "E758940"));
@@ -4571,8 +4571,8 @@
       type.onchange = () => { pinned = !!type.value; update(); };
       remove.onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
       if (allowOcr) {
-        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';
-        scan.onclick=()=>lcOpenOcr(serial,'equipo',ua);row.append(scan);
+        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';scan.setAttribute('aria-pressed','false');scan.title='Selecciona una foto del chat (Esc para cancelar)';
+        scan.onclick=()=>lcOpenOcr(serial,type.value==='EMTA'?'MAC':type.value?'Serie':'equipo',ua,scan);row.append(scan);
       }
       rows.append(row);
       update();
@@ -5077,10 +5077,10 @@
   }
 
   function initUI() {
-    if (window.__shyrleyContentRuntimeVersion === '4.3.3-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
+    if (window.__shyrleyContentRuntimeVersion === '4.3.4-shyrley-isolated' && document.getElementById('shyrley-copilot-container')) {
       return;
     }
-    window.__shyrleyContentRuntimeVersion = '4.3.3-shyrley-isolated';
+    window.__shyrleyContentRuntimeVersion = '4.3.4-shyrley-isolated';
 
     const oldContainer = document.getElementById('shyrley-copilot-container');
     if (oldContainer) oldContainer.remove();
@@ -5468,22 +5468,19 @@
   function lcShowStatus(id,message){
     const el=document.getElementById(id);if(el)el.textContent=message;
   }
-  function lcStopOcr(job = lcOcrJob, message = '') {
+  function lcStopOcr(job = lcOcrJob) {
     if (!job || job !== lcOcrJob) return;
     lcOcrJob = null;
-    job.watch?.abort();
-    job.banner?.remove();
+    job.watch.abort();
+    job.root.classList.remove('sy-ocr-selecting');
     job.highlight?.classList.remove('sy-ocr-photo-highlight');
-    job.port?.close();
-    job.dialog?.remove();
-    clearTimeout(job.frameTimeout);
+    job.button?.setAttribute('aria-pressed', 'false');
     clearInterval(job.ticketWatch);
-    if (message) showToast(message, 'info');
   }
 
   function lcOcrCurrent(job) {
     if (lcOcrJob !== job || job.ticket !== lcCurrentTicket() ||
-        !job.input.isConnected || job.input.offsetParent === null) return false;
+        !job.input.isConnected || job.input.offsetParent === null || job.input.value !== job.startValue) return false;
     return lcCanEditFields(shyEnsureForm(job.ticket));
   }
 
@@ -5531,78 +5528,45 @@
     } catch { return null; }
   }
 
-  function lcShowOcrFrame(job, photo) {
-    const src = new URL(getAssetUrl('ocr/scan.html'), location.href);
-    const frameOrigin = src.protocol === 'chrome-extension:' ? `chrome-extension://${src.host}` : src.origin;
-    const dialog = document.createElement('dialog');
-    dialog.id = 'sy-ocr-dialog';
-    dialog.setAttribute('aria-label', 'Escanear foto de equipo');
-    const bar = document.createElement('div');
-    bar.className = 'sy-ocr-host-bar';
-    const title = document.createElement('strong');
-    title.textContent = 'Foto del chat · Escanear equipo';
-    const close = document.createElement('button');
-    close.type = 'button'; close.textContent = 'Cerrar';
-    close.onclick = () => lcStopOcr(job);
-    bar.append(title, close);
-    const frame = document.createElement('iframe');
-    frame.title = 'Vista previa y lectura de la etiqueta';
-    frame.src = src.href;
-    dialog.append(bar, frame);
-    dialog.addEventListener('cancel', event => { event.preventDefault(); lcStopOcr(job); });
-    job.dialog = dialog;
-    const channel = new MessageChannel();
-    job.port = channel.port1;
-    channel.port1.onmessage = ({ data }) => {
-      if (!lcOcrCurrent(job)) { lcStopOcr(job, 'El ticket o el campo cambió.'); return; }
-      if (data?.type === 'ready') { clearTimeout(job.frameTimeout); return; }
-      if (data?.type === 'close') { lcStopOcr(job); return; }
-      if (data?.type !== 'apply' || !['Serie', 'MAC', 'UA'].includes(data.kind) ||
-          (job.kind !== 'equipo' && job.kind !== data.kind) || (data.kind === 'UA' && !job.ua && job.kind !== 'UA') ||
-          typeof data.value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(data.value)) return;
-      const value = authIdentifier(data.value);
-      const chosen = data.kind === 'MAC' ? formattedCableMac(value) : data.kind === 'UA' && job.ua ? 'UA: ' + value : value;
-      if (!value || !chosen) return;
-      job.input.value = chosen;
-      job.input.dispatchEvent(new Event('input', { bubbles: true }));
-      lcStopOcr(job);
-    };
-    frame.addEventListener('load', () => {
-      if (!lcOcrCurrent(job)) { lcStopOcr(job); return; }
-      frame.contentWindow.postMessage({ type: 'SHYRLEY_SCAN_CHAT_PHOTO', photo, kind: job.kind, hasUa: Boolean(job.ua) },
-        frameOrigin, [channel.port2]);
-    }, { once: true });
-    job.frameTimeout = setTimeout(() => lcStopOcr(job, 'No se pudo abrir el lector de la foto en Laraigo.'), 10000);
-    document.body.append(dialog);
-    dialog.showModal();
+  async function lcOcrEncode(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (!bytes.length || bytes.length > LC_OCR_MAX) return '';
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+    return btoa(parts.join(''));
   }
 
-  function lcOpenOcr(input, kind, ua) {
+  function lcApplySilentOcr(job, result) {
+    if (!lcOcrCurrent(job) || !result?.ok) return;
+    const { kind, value } = result;
+    if (!['Serie', 'MAC', 'UA'].includes(kind) || (job.kind !== 'equipo' && job.kind !== kind) ||
+        (kind === 'UA' && job.kind !== 'UA') || typeof value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(value)) return;
+    const id = authIdentifier(value);
+    const chosen = kind === 'MAC' ? formattedCableMac(id) : id;
+    if (!chosen || (kind === 'UA' && !/^\d{7,18}$/.test(chosen))) return;
+    job.input.value = chosen;
+    job.input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (kind === 'Serie' && job.ua?.isConnected && !job.ua.hidden && !job.ua.value && /^\d{7,18}$/.test(result.ua || '')) {
+      job.ua.value = String(result.ua);
+      job.ua.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function lcOpenOcr(input, kind, ua, button) {
+    const toggleOff = lcOcrJob?.button === button;
     lcStopOcr();
     const ticket = lcCurrentTicket();
-    if (!ticket || !input?.isConnected || !lcOcrTypes.includes(kind)) return;
-    if (chrome.runtime.id === 'shyrley-sim-local' && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
-      showToast('Para escanear en el simulador, ábrelo por localhost.', 'info'); return;
-    }
+    if (toggleOff || !ticket || !input?.isConnected || !lcOcrTypes.includes(kind)) return;
+    if (chrome.runtime.id === 'shyrley-sim-local' && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
     const root = findChatMessagesScrollContainer();
-    if (!root) { showToast('Abre un chat con fotos de equipo para escanear.', 'info'); return; }
-    const job = { ticket, input, kind, ua, watch: new AbortController(), selecting: true };
+    if (!root) return;
+    const job = { ticket, input, kind, ua, button, root, startValue: input.value,
+      watch: new AbortController(), selecting: true };
     lcOcrJob = job;
     const { signal } = job.watch;
-    const banner = document.createElement('div');
-    banner.id = 'sy-ocr-pick';
-    const hint = document.createElement('span');
-    hint.setAttribute('role', 'status');
-    hint.textContent = 'Haz clic en una foto del chat para escanearla.';
-    const cancel = document.createElement('button');
-    cancel.type = 'button'; cancel.textContent = 'Cancelar';
-    cancel.onclick = () => lcStopOcr(job);
-    banner.append(hint, cancel);
-    document.body.append(banner);
-    job.banner = banner;
-    job.ticketWatch = setInterval(() => {
-      if (!lcOcrCurrent(job)) lcStopOcr(job);
-    }, 350);
+    root.classList.add('sy-ocr-selecting');
+    button?.setAttribute('aria-pressed', 'true');
+    job.ticketWatch = setInterval(() => { if (!lcOcrCurrent(job)) lcStopOcr(job); }, 350);
     document.addEventListener('pointermove', event => {
       if (!job.selecting) return;
       const photo = lcOcrPhotoAt(event, root);
@@ -5616,28 +5580,27 @@
       event.preventDefault(); event.stopImmediatePropagation();
       lcStopOcr(job);
     }, { capture: true, signal });
-    document.addEventListener('click', async event => {
+    // Capturar el clic real antes de que el visor nativo de Laraigo lo reciba.
+    window.addEventListener('click', async event => {
       if (!job.selecting || !event.isTrusted) return;
       const img = lcOcrPhotoAt(event, root);
       if (!img) return;
       event.preventDefault(); event.stopImmediatePropagation();
       if (!lcOcrCurrent(job)) { lcStopOcr(job); return; }
       job.selecting = false;
+      root.classList.remove('sy-ocr-selecting');
       job.highlight?.classList.remove('sy-ocr-photo-highlight');
-      hint.textContent = 'Preparando la foto seleccionada…';
       try {
         const photo = await lcOcrPhotoBlob(img, signal);
-        if (!lcOcrCurrent(job)) return;
-        if (!photo) {
-          job.selecting = true;
-          hint.textContent = 'No pude leer esa foto. Prueba con otra del mismo chat.';
-          return;
-        }
-        banner.remove();
-        lcShowOcrFrame(job, photo);
-      } catch {
-        lcStopOcr(job, 'No se pudo leer la foto del chat.');
-      }
+        if (!photo || !lcOcrCurrent(job)) return;
+        const base64 = await lcOcrEncode(photo);
+        if (!base64 || !lcOcrCurrent(job)) return;
+        const result = await chrome.runtime.sendMessage({
+          action: 'shyrleyScanChatPhoto', mime: photo.type, base64, kind: job.kind
+        });
+        lcApplySilentOcr(job, result);
+      } catch { /* Sin interferir con Laraigo ni escribir datos dudosos. */ }
+      finally { lcStopOcr(job); }
     }, { capture: true, signal });
   }
 
@@ -5742,8 +5705,8 @@
       const title=document.createElement('label');const field=document.createElement('input');field.className='sy-auth-input';field.id='sy-fill-'+index;field.autocomplete='off';field.value=typeof localDraft[index]==='string'?localDraft[index]:parts[2];
       title.htmlFor=field.id;title.textContent=label;row.append(title,field);host.append(row);
       if(/SERIE|MAC|\bONT\b|\bUA\b/i.test(label)){
-        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';
-        scan.onclick=()=>lcOpenOcr(field,/mac/i.test(label)?'MAC':/\bua\b/i.test(label)?'UA':'Serie');row.append(scan);
+        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear equipo';scan.setAttribute('aria-pressed','false');scan.title='Selecciona una foto del chat (Esc para cancelar)';
+        scan.onclick=()=>lcOpenOcr(field,/mac/i.test(label)?'MAC':/\bua\b/i.test(label)?'UA':'Serie',null,scan);row.append(scan);
       }
       lcModes.entries.push({index,label,state:()=>field.value,get:()=>field.value.trim()});
     });

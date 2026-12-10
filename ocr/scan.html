@@ -1,11 +1,5 @@
 <!doctype html>
-<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shyrley · Foto de equipo</title><link rel="stylesheet" href="scan.css">
-<body><dialog id="scanner" aria-label="Escanear foto de equipo" hidden>
-<p>Si hace falta, arrastra sobre la foto para recortar la etiqueta y léela de nuevo.</p>
-<div class="fieldline"><button id="scan-reset" type="button" disabled>Usar foto completa</button></div>
-<canvas id="scan-screen" hidden></canvas>
-<p id="scan-status" role="status"></p>
-<div class="fieldline"><button id="scan-run" type="button" disabled>Leer etiqueta</button><select id="scan-candidates" aria-label="Dato detectado" hidden></select><button id="scan-apply" type="button" disabled>Usar en este campo</button></div>
-<details><summary>Texto leído</summary><pre id="scan-text"></pre></details>
-</dialog><script src="tesseract.min.js"></script><script src="scan.js"></script></body></html>
+<html lang="es"><meta charset="utf-8"><title>Shyrley · OCR local</title>
+<script defer src="tesseract.min.js"></script>
+<script defer src="scan.js"></script>
+<body></body></html>
