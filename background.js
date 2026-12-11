@@ -1,3 +1,4 @@
+importScripts("sac-bridge.js");
 // Background Service Worker:
 // 1. Descarga de imágenes sin bloqueo CORS para análisis en Canvas
 // 2. Notificaciones nativas de Windows (1 sola vez por Ticket) con enfoque de ventana al hacer clic
@@ -19,7 +20,7 @@ chrome.storage.local.get(["shyrley_notified_tickets"], (res) => {
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   // Consulta SOT: solamente Laraigo puede solicitarla y solo una pestaña TOA autorizada responde.
-  if (request.action === 'lcToaLookup') {
+  if (request.action === 'shyrleyToaLookup') {
     const sot = String(request.sot || '');
     if (!sender.tab || !/\.laraigo\.com$/i.test(new URL(sender.tab.url).hostname) || !/^\d{5,12}$/.test(sot)) {
       sendResponse({ok:false,status:'invalid'}); return false;
@@ -29,7 +30,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ok:false,status:'no_tab'}); return;
       }
       const tab = tabs.find(t => t.active) || tabs[0];
-      chrome.tabs.sendMessage(tab.id,{action:'lcToaLookup',sot},(reply) => {
+      chrome.tabs.sendMessage(tab.id,{action:'shyrleyToaLookup',sot},(reply) => {
         if (chrome.runtime.lastError) { sendResponse({ok:false,status:'reload_toa'}); return; }
         sendResponse(reply || {ok:false,status:'no_response'});
       });
@@ -159,7 +160,7 @@ function injectIntoExistingTabs() {
         () => {
           void chrome.runtime.lastError;
           chrome.scripting.executeScript(
-            { target: { tabId: tab.id }, files: ["content.js"] },
+            { target: { tabId: tab.id }, files: ["profile.js", "content.js"] },
             () => { void chrome.runtime.lastError; }
           );
         }
@@ -168,9 +169,7 @@ function injectIntoExistingTabs() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  injectIntoExistingTabs();
-});
+chrome.runtime.onInstalled.addListener(injectIntoExistingTabs);
 
 chrome.runtime.onStartup.addListener(() => {
   injectIntoExistingTabs();

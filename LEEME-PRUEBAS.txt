@@ -1,0 +1,29 @@
+SHYRLEY 4.3.13 · Pruebas para Edge
+
+1. Extrae el ZIP. Conserva la versión anterior, pero desactívala para que solo una extensión gestione el ticket.
+2. En edge://extensions, activa Modo de desarrollador si tu organización lo permite, selecciona Cargar descomprimida y abre la carpeta SHYRLEY, que contiene manifest.json.
+3. Recarga Laraigo. Al entrar a Laraigo no se pide un perfil. Se conservan el nombre y cuenta anteriores o tu perfil guardado. Puedes editarlos desde Códigos → Editar perfil de asesor.
+
+Para probar en un ticket ficticio:
+- Autocompletado → Aplicar campos a la plantilla: coloca la línea del equipo inmediatamente bajo su encabezado, sin líneas vacías. No envía por sí solo.
+- Solo plantilla mantiene los espacios originales para editar a mano.
+- Escanear equipo → clic en una foto del chat. Lee el SN o C MAC localmente y llena el campo sin abrir un visor ni pedir confirmación. Si el dato es ambiguo, el campo no cambia. Esc cancela la selección.
+- Para el simulador con OCR, inicia desde esta carpeta: py -m http.server 8765 --bind 127.0.0.1
+  Luego abre http://127.0.0.1:8765/simulador.html. Usa datos ficticios.
+- No hagas pruebas de envío ni de cierre en un ticket real.
+
+FOTOS DE EQUIPO EN EL SIMULADOR
+- Laboratorio → Simular al técnico → Fotos para escanear: 7 casos.
+- Pulsa una muestra para adjuntarla al ticket simulado. Después selecciónala dentro del chat con Escanear equipo.
+- La descripción de cada muestra indica qué dato se espera. Se han tapado credenciales y códigos QR; las fotos se conservan como casos de prueba locales.
+- Los casos de lado, con varios identificadores y con etiquetas distintas son pruebas de detección, no resultados garantizados.
+
+HISTORIAL SAC
+- En la extensión basta con dejar la sesión autorizada de SAC abierta en otra pestaña o ventana del mismo perfil de Edge. No pegues un enlace. En SAC de la extensión escribe la SN de la ONT y pulsa Consultar.
+- Acción y Fecha. La columna Acción incluye el icono original de éxito o fallo a la izquierda del texto.
+- El simulador utiliza exclusivamente casos ficticios: prueba con ZTEG12345678.
+
+OCR DE EQUIPOS
+- Pulsa Escanear equipo y elige una foto del chat. Lee la etiqueta y los códigos de barras localmente, sin recortador ni visor. Si el identificador no es seguro, el campo no cambia.
+- Repetidores: ZTEY se completa como ZXHN H3601P; una serie que empieza por 4 se completa como K562E-10 solo si elegiste Repetidor.
+- Deco IPTV: el autocompletado incluye solo la serie y el modelo. Deco HFC conserva la serie, la UA y el modelo.

@@ -1,0 +1,3 @@
+ZXing-WASM 2.2.2 (reader).
+https://github.com/Sec-ant/zxing-wasm
+Paquete npm zxing-wasm@2.2.2; ver LICENSE-ZXING.txt.
